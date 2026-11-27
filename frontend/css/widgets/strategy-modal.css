@@ -145,6 +145,48 @@
     border-color: var(--primary-color);
 }
 
+.strategy-preset-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.strategy-compact-input {
+    width: 82px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.strategy-custom-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    padding-top: 4px;
+}
+
+@media (max-width: 600px) {
+    .strategy-custom-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.strategy-hint {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.strategy-guardrail-banner {
+    padding: 10px 12px;
+    border-radius: var(--radius-sm, 6px);
+    border: 1px solid var(--warning-color, #d97706);
+    background: var(--warning-bg, rgba(217, 119, 6, 0.08));
+    color: var(--text-primary);
+    font-size: 0.78rem;
+    line-height: 1.4;
+}
+
 /* Preset Pill Buttons */
 .strategy-preset-group {
     display: flex;
@@ -161,7 +203,8 @@
     font-size: 0.75rem;
     font-weight: 600;
     cursor: pointer;
-    transition: all 0.15s ease;
+    font-variant-numeric: tabular-nums;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
 }
 
 .strategy-preset-btn:hover {
@@ -179,22 +222,29 @@
 .strategy-preview-card {
     background: var(--bg-tertiary);
     border: 1px solid var(--border-color);
-    border-radius: var(--radius-md, 12px);
-    padding: 16px 18px;
+    border-radius: var(--radius-md, 8px);
+    padding: 14px 16px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
 }
 
 .strategy-preview-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 0.78rem;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 0.75rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.06em;
     color: var(--text-muted);
+}
+
+.strategy-preview-delta {
+    color: var(--primary-color);
+    font-variant-numeric: tabular-nums;
 }
 
 .strategy-preview-metrics {
@@ -212,7 +262,7 @@
 .strategy-preview-item {
     background: var(--panel-bg);
     border: 1px solid var(--border-color);
-    border-radius: var(--radius-sm, 8px);
+    border-radius: var(--radius-sm, 6px);
     padding: 10px 12px;
 }
 
@@ -222,10 +272,22 @@
 }
 
 .strategy-preview-item .val {
-    font-size: 1.25rem;
-    font-weight: 800;
+    font-size: 1.15rem;
+    font-weight: 700;
     color: var(--text-primary);
-    margin-top: 2px;
+    margin-top: 3px;
+    font-variant-numeric: tabular-nums;
+}
+
+.strategy-preview-item .val .unit {
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+}
+
+.strategy-preview-item .val-compact {
+    font-size: 0.88rem;
+    line-height: 1.3;
 }
 
 /* Footer */
@@ -234,7 +296,7 @@
     align-items: center;
     justify-content: flex-end;
     gap: 10px;
-    padding: 16px 24px;
+    padding: 14px 22px;
     border-top: 1px solid var(--border-color);
     background: var(--panel-bg);
 }
@@ -243,15 +305,14 @@
     background: var(--primary-color);
     color: var(--text-on-primary, #ffffff);
     border: none;
-    border-radius: var(--radius-sm, 8px);
-    padding: 9px 20px;
-    font-size: 0.85rem;
+    border-radius: var(--radius-sm, 6px);
+    padding: 8px 18px;
+    font-size: 0.84rem;
     font-weight: 700;
     cursor: pointer;
-    transition: all 0.15s ease;
+    transition: filter 0.15s ease;
 }
 
 .btn-strategy-save:hover {
-    filter: brightness(1.1);
-    transform: translateY(-1px);
+    filter: brightness(1.08);
 }

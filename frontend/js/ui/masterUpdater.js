@@ -361,12 +361,20 @@ export const MasterUpdater = {
 
         // Update Correlation Scatter Plot (if visible)
         const isScatterVisible = VisibilityManager.isVisible(ui.correlationScatterContainer?.node());
-        if (isScatterVisible && scales.xScatter && scales.yScatter) {
-          const scatterData = Selectors.selectCorrelationScatterData(stateSnapshot);
-          if (scatterData && scatterData.length > 0) {
+        if (isScatterVisible) {
+          const scatterData = Selectors.selectCorrelationScatterData(stateSnapshot) || [];
+          ui.correlationScatterContainer?.select(".scatter-empty-state").remove();
+          if (scatterData.length > 0 && scales.xScatter && scales.yScatter) {
+            ui.correlationScatterSvg?.style("display", null);
             DomainManager._setScatterPlotDomains(stateSnapshot);
             ScatterPlotUpdater.updateAxes();
             ScatterPlotUpdater.updateChart(scatterData, options);
+          } else {
+            ui.correlationScatterSvg?.style("display", "none");
+            ui.correlationScatterContainer
+              ?.append("div")
+              .attr("class", "scatter-empty-state chart-empty-state")
+              .text("Need at least 2 overlapping weeks of net calorie balance and weight rate data in this range.");
           }
         }
 

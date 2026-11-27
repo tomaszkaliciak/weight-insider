@@ -39,52 +39,7 @@ body {
         color var(--transition-speed) var(--transition-ease);
 }
 
-/* Quiet dot grid — texture without competing with numbers */
-body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 0;
-    opacity: var(--grain-opacity);
-    background-image: radial-gradient(circle, var(--grid-dot) 1px, transparent 1.4px);
-    background-size: 22px 22px;
-}
-
-/* Soft color wash (dark themes). Kept low so charts and type stay readable. */
-body::after {
-    content: "";
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 0;
-    opacity: var(--aurora-opacity, 0);
-    background:
-        radial-gradient(ellipse 55% 40% at 8% 0%,
-            hsla(var(--hue-primary), 80%, 55%, 0.22),
-            transparent 68%),
-        radial-gradient(ellipse 45% 35% at 96% 8%,
-            hsla(var(--hue-goal), 55%, 60%, 0.12),
-            transparent 70%),
-        radial-gradient(ellipse 50% 40% at 70% 100%,
-            hsla(var(--hue-secondary), 50%, 50%, 0.10),
-            transparent 72%);
-    filter: blur(48px);
-    animation: aurora-drift 36s ease-in-out infinite alternate;
-    transition: opacity 0.4s ease;
-}
-
-@keyframes aurora-drift {
-    0%   { transform: translate3d(0, 0, 0) scale(1); }
-    50%  { transform: translate3d(2%, -1%, 0) scale(1.06); }
-    100% { transform: translate3d(-2%, 1%, 0) scale(1); }
-}
-
-body.motion-reduced::after {
-    animation: none;
-}
-
-/* Ensure main content sits above the grain + aurora layers */
+/* Ensure main content sits cleanly in normal stacking order */
 body > header,
 body > main,
 body > #status-message {
@@ -676,9 +631,10 @@ body.dark-theme ::-webkit-scrollbar-thumb:hover {
 .bento-canvas {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-auto-rows: minmax(180px, auto);
-    gap: 16px;
-    padding: 8px 0 0;
+    grid-auto-rows: minmax(min-content, auto);
+    gap: 14px;
+    padding: 4px 0 0;
+    align-items: start;
     align-content: start;
     max-width: var(--header-max, 1440px);
     margin: 0 auto;
@@ -724,10 +680,13 @@ body.dark-theme ::-webkit-scrollbar-thumb:hover {
         grid-template-columns: 1fr;
     }
 
-    /* Vital Stats: drop to 2×2 grid on mobile for readability */
-    #key-stats-widget.span-3x1 .stat-grid,
-    .stat-grid.stat-grid-4 {
-        grid-template-columns: repeat(2, 1fr) !important;
+    /* Telemetry strip: wrap cleanly on mobile */
+    .cockpit-telemetry-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+
+    .bento-widget[data-tab-hidden="true"] {
+        display: none !important;
     }
 
     /* Chart: responsive height on mobile */

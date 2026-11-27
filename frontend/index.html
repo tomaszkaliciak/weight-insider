@@ -31,13 +31,13 @@
     <header>
         <h1>
             <span class="brand-mark icon" aria-hidden="true">
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none"
                     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
                     class="feather feather-activity">
                     <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
                 </svg>
             </span>
-            Weight Insights <span class="brand-badge">Pro</span>
+            Weight Insights
         </h1>
         <div class="header-controls">
             <div id="dashboard-preset-container" class="preset-container"></div>
@@ -52,7 +52,10 @@
                 <span id="sync-last-indicator" class="sync-last-indicator" title="Last sync status">--</span>
             </div>
             <button id="daily-budget-chip" class="budget-chip" title="Daily calorie target" aria-haspopup="true" aria-expanded="false">
-                <span class="budget-icon" aria-hidden="true">◎</span>
+                <svg class="budget-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <circle cx="12" cy="12" r="3"></circle>
+                </svg>
                 <span id="budget-chip-value" class="budget-value">--</span>
                 <span class="budget-unit">kcal</span>
             </button>
@@ -65,12 +68,12 @@
                 <label class="budget-popover-toggle"><input type="checkbox" id="budget-maintenance-toggle"> Use maintenance target instead</label>
             </div>
             <button id="theme-toggle" title="Toggle Theme" aria-label="Toggle Theme">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
-                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                class="feather feather-moon">
-                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-            </svg>
-        </button>
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                    class="feather feather-moon">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                </svg>
+            </button>
             <button id="settings-btn" class="icon-btn" title="Settings" aria-label="Open settings" aria-expanded="false">
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
                     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -84,37 +87,53 @@
     <div id="status-message" class="status-message" role="alert" aria-live="polite"></div>
 
     <main class="dashboard-container bento-mode">
-        <!-- Main Bento Canvas (no sidebar) -->
-        <!-- Main Bento Canvas -->
+        <!-- Fixed Top Cockpit (Today Weight, Targets, Day-Type Switcher, Macros & Telemetry Strip) -->
+        <section id="today-glance-card" class="bento-widget today-glance-card" aria-label="Today Cockpit">
+            <div id="today-glance-content">
+                <div class="skeleton-loader"></div>
+            </div>
+            <div id="cockpit-telemetry-strip" class="cockpit-telemetry-strip" aria-label="Range Telemetry Summary">
+                <div class="telemetry-cell">
+                    <span class="telemetry-label">Latest Weight</span>
+                    <span class="telemetry-val-row">
+                        <span id="current-weight" class="telemetry-val">--</span>
+                        <span id="hero-weight-unit" class="telemetry-unit">kg</span>
+                    </span>
+                    <div id="trend-flux-container" class="trend-flux-container" style="display:none;"></div>
+                </div>
+                <div class="telemetry-cell">
+                    <button type="button" class="stat-explain-btn telemetry-explain-btn" data-stat="sma" aria-expanded="false">
+                        <span class="telemetry-label">SMA Trend</span>
+                        <span id="current-sma" class="telemetry-val">--</span>
+                    </button>
+                </div>
+                <div class="telemetry-cell">
+                    <span class="telemetry-label">Range Change</span>
+                    <span id="total-change" class="telemetry-val">--</span>
+                </div>
+                <div class="telemetry-cell">
+                    <button type="button" class="stat-explain-btn telemetry-explain-btn" data-stat="tdee" aria-expanded="false">
+                        <span class="telemetry-label">Adaptive TDEE</span>
+                        <span id="current-tdee" class="telemetry-val">--</span>
+                    </button>
+                </div>
+                <div class="telemetry-cell">
+                    <button type="button" class="stat-explain-btn telemetry-explain-btn" data-stat="rate" aria-expanded="false">
+                        <span class="telemetry-label">Weekly Pace</span>
+                        <span id="rolling-weekly-change-sma" class="telemetry-val">--</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Primary Workspace Navigation -->
+        <nav id="workspace-tabs" class="workspace-tabs" aria-label="Workspace sections"></nav>
+
+        <!-- Main Tabbed Bento Grid -->
         <div class="bento-canvas">
 
-            <!-- TODAY'S LIVE GLANCE (Full width cockpit widget) -->
-            <div id="today-glance-card" class="bento-widget span-3x1 today-glance-card">
-                <div id="today-glance-content">
-                    <div class="skeleton-loader"></div>
-                </div>
-            </div>
-
-            <!-- ROW 1: High-Level KPIs & Summary -->
-            <!-- Widget 1: Hero Weight (1x1) -->
-            <div id="hero-weight-widget" class="bento-widget span-1x1">
-                <div class="text-subhero">Current Weight</div>
-                <div class="hero-weight-value">
-                    <span id="current-weight" class="text-hero">--</span>
-                    <span id="hero-weight-unit" class="hero-weight-unit">kg</span>
-                </div>
-                <div id="trend-flux-container" class="trend-flux-container" style="display:none; margin-top: 8px;">
-                </div>
-            </div>
-
-            <!-- Widget 2: Executive Summary (2x1) -->
-            <div id="executive-hub-card" class="bento-widget span-2x1">
-                <div class="widget-header">Executive Summary</div>
-                <div id="executive-hub-content" class="executive-hub-content"></div>
-            </div>
-
-            <!-- ROW 2: Hero Master Chart (full width) -->
-            <div id="chart-section" class="bento-widget span-3x1 chart-section" aria-labelledby="chart-section-heading">
+            <!-- OVERVIEW TAB: Master Chart -->
+            <div id="chart-section" data-tab="overview" class="bento-widget span-3x1 chart-section" aria-labelledby="chart-section-heading">
                 <div class="widget-header">
                     <span id="chart-section-heading">Master Trend Analysis</span>
                     <div class="chart-mode-switch" role="group" aria-label="Chart mode">
@@ -127,7 +146,12 @@
                         <button id="chart-reset-btn" class="btn-secondary chart-reset-btn" type="button" title="Reset chart zoom">Reset</button>
                         <button id="chart-fullscreen-btn" class="icon-btn" title="Toggle Fullscreen"
                             aria-label="Toggle Fullscreen">
-                            ⛶
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="15 3 21 3 21 9"></polyline>
+                                <polyline points="9 21 3 21 3 15"></polyline>
+                                <line x1="21" y1="3" x2="14" y2="10"></line>
+                                <line x1="3" y1="21" x2="10" y2="14"></line>
+                            </svg>
                         </button>
                     </div>
                 </div>
@@ -189,128 +213,64 @@
                 </div>
             </div>
 
-            <!-- ROW 3: Vital Stats Horizontal Strip (full-width) -->
-            <div id="key-stats-widget" class="bento-widget span-3x1">
-                <div class="widget-header">Vital Stats</div>
-                <div class="stat-grid stat-grid-4">
-                    <div class="stat-group">
-                        <button type="button" class="stat-explain-btn" data-stat="sma" aria-expanded="false">
-                            <div class="stat-label">SMA</div>
-                            <span id="current-sma" class="stat-value">--</span>
-                        </button>
-                    </div>
-                    <div class="stat-group">
-                        <div class="stat-label">Change</div>
-                        <span id="total-change" class="stat-value">--</span>
-                    </div>
-                    <div class="stat-group">
-                        <button type="button" class="stat-explain-btn" data-stat="tdee" aria-expanded="false">
-                            <div class="stat-label">TDEE</div>
-                            <span id="current-tdee" class="stat-value">--</span>
-                        </button>
-                    </div>
-                    <div class="stat-group">
-                        <button type="button" class="stat-explain-btn" data-stat="rate" aria-expanded="false">
-                            <div class="stat-label">Rate</div>
-                            <span id="rolling-weekly-change-sma" class="stat-value">--</span>
-                        </button>
-                    </div>
+            <!-- OVERVIEW TAB: Goal & Strategy + Weekly Snapshot + Rate of Change -->
+            <div id="goal-widget" data-tab="overview" class="bento-widget span-2x1">
+                <div class="widget-header">
+                    <span>Goal &amp; Trajectory</span>
+                    <button type="button" id="goal-open-strategy-btn" class="btn-secondary btn-header-action">Strategy Setup</button>
                 </div>
+                <form id="goal-setting-form" class="goal-form-inline">
+                    <label><span>Target</span><input type="number" id="goalWeight" step="0.1" min="30" max="300" placeholder="kg"></label>
+                    <label><span>By</span><input type="date" id="goalDate" class="date-input-dmy"></label>
+                    <label><span>Rate</span><input type="number" id="goalTargetRate" step="0.05" placeholder="kg/wk"></label>
+                    <label><span>Delta</span><input type="number" id="goalDeficitInput" step="25" placeholder="kcal/d"></label>
+                    <button type="submit" class="btn-primary">Set Goal</button>
+                </form>
+                <div id="goal-inline-status" class="goal-inline-status" hidden></div>
+                <div id="goal-phase-status" class="goal-phase-status" hidden></div>
+                <div id="goal-simulator-content">
+                    <div class="skeleton-loader"></div>
+                </div>
+                <div id="goal-alerts-list"></div>
+                <div id="goal-history-list"></div>
+                <div id="suggested-intake-target" class="suggested-intake-target" title="Click to use this as your daily calorie target" style="display:none; margin: 8px 0 0; padding: 8px 12px; border-radius: 6px; border: 1px dashed var(--success-color, #22c55e); cursor: pointer; font-size: 12px; color: var(--success-color, #22c55e); text-align: center;"></div>
             </div>
 
-            <!-- RATE -->
-            <div id="rate-change-card" class="bento-widget span-3x1">
+            <div id="weekly-review-card" data-tab="overview" class="bento-widget span-1x1">
+                <div class="widget-header">Weekly Review</div>
+                <div id="weekly-review-content"></div>
+            </div>
+
+            <div id="rate-change-card" data-tab="overview" class="bento-widget span-3x1">
                 <div class="widget-header">Rate of Change</div>
                 <div id="rate-of-change-container" style="width:100%; height:100%;">
                     <div class="skeleton-loader"></div>
                 </div>
             </div>
 
-            <!-- GOAL SECTION -->
-            <div id="goal-widget" class="bento-widget span-2x1">
-                <div class="widget-header">Goal Progress</div>
-                <form id="goal-setting-form" class="goal-form-inline">
-                    <label><span>Target</span><input type="number" id="goalWeight" step="0.1" min="30" max="300" placeholder="kg"></label>
-                    <label><span>By</span><input type="date" id="goalDate" class="date-input-dmy"></label>
-                    <label><span>Rate</span><input type="number" id="goalTargetRate" step="0.05" placeholder="kg/wk"></label>
-                    <button type="submit" class="btn-primary">Set Goal</button>
-                </form>
-                <div id="goal-inline-status" class="goal-inline-status" hidden></div>
-                <div id="goal-phase-status" class="goal-phase-status" hidden></div>
-                <div id="smart-coach-container">
-                    <div class="skeleton-loader"></div>
-                </div>
-                <div id="goal-alerts-list"></div>
-                <div id="goal-suggestions-list"></div>
-                <div id="goal-history-list"></div>
- <div id="suggested-intake-target" class="suggested-intake-target" title="Click to use this as your daily calorie target" style="display:none; margin: 8px 8px 0; padding: 8px 12px; border-radius: 6px; background: rgba(34,197,94,0.1); border: 1px dashed var(--success-color, #22c55e); cursor: pointer; font-size: 12px; color: var(--success-color, #22c55e); text-align: center;"></div>
-            </div>
-
-            <div id="goal-simulator-card" class="bento-widget span-1x1">
-                <div class="widget-header">Goal Simulator</div>
-                <div id="goal-simulator-content">
-                    <div class="skeleton-loader"></div>
-                </div>
-            </div>
-
-            <!-- ENERGY DYNAMICS -->
-            <div id="energy-balance-card" class="bento-widget span-2x1">
+            <!-- NUTRITION & ENERGY TAB -->
+            <div id="energy-balance-card" data-tab="nutrition" class="bento-widget span-2x1">
                 <div class="widget-header">Energy Balance History</div>
                 <div id="energy-balance-content" style="width:100%; height:100%;">
                     <div class="skeleton-loader"></div>
                 </div>
             </div>
 
-            <div id="energy-sankey-card" class="bento-widget span-1x1">
-                <div class="widget-header">Energy Flow</div>
-                <div id="energy-sankey-content">
-                    <div class="energy-sankey-container" id="energy-sankey-diagram">
-                        <div id="energy-sankey-chart">
-                            <div class="skeleton-loader"></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- NUTRITION -->
-            <div id="macro-summary-card" class="bento-widget span-2x1">
-                <div class="widget-header">Macro Breakdown</div>
-                <div id="macro-summary-content">
+            <div id="calorie-audit-card" data-tab="nutrition" class="bento-widget span-1x1">
+                <div class="widget-header">Calorie Audit</div>
+                <div id="calorie-audit-content">
                     <div class="skeleton-loader"></div>
                 </div>
             </div>
 
-            <div id="protein-adequacy-card" class="bento-widget span-1x1">
-                <div class="widget-header">Protein Adequacy</div>
-                <div id="protein-adequacy-content">
-                    <div class="skeleton-loader"></div>
-                </div>
-            </div>
-
-            <!-- WEEKLY REVIEW & HEATMAP -->
-            <div id="weekly-review-card" class="bento-widget span-2x1">
-                <div class="widget-header">Weekly Review</div>
-                <div id="weekly-review-content"></div>
-            </div>
-
-            <div id="calorie-heatmap-card" class="bento-widget span-1x1">
-                <div class="widget-header">Heatmap</div>
-                <div id="calorie-heatmap-content">
-                    <div id="calorie-heatmap-container">
-                        <div class="skeleton-loader"></div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- TDEE ANALYTICS (grouped together) -->
-            <div id="tdee-reconcile-card" class="bento-widget span-2x1">
+            <div id="tdee-reconcile-card" data-tab="nutrition" class="bento-widget span-2x1">
                 <div class="widget-header">TDEE vs Intake</div>
                 <div id="tdee-reconciliation-container" style="width:100%; height:100%;">
                     <div class="skeleton-loader"></div>
                 </div>
             </div>
 
-            <div id="tdee-accuracy-card" class="bento-widget span-1x1">
+            <div id="tdee-accuracy-card" data-tab="nutrition" class="bento-widget span-1x1">
                 <div class="widget-header">TDEE Accuracy</div>
                 <div id="tdee-accuracy-content">
                     <div id="tdee-accuracy-container">
@@ -319,8 +279,66 @@
                 </div>
             </div>
 
-            <!-- CORRELATIONS & SCATTER -->
-            <div id="correlation-matrix-card" class="bento-widget span-2x1">
+            <div id="macro-summary-card" data-tab="nutrition" class="bento-widget span-2x1">
+                <div class="widget-header">Macro Breakdown</div>
+                <div id="macro-summary-content">
+                    <div class="skeleton-loader"></div>
+                </div>
+            </div>
+
+            <div id="protein-adequacy-card" data-tab="nutrition" class="bento-widget span-1x1">
+                <div class="widget-header">Protein Adequacy</div>
+                <div id="protein-adequacy-content">
+                    <div class="skeleton-loader"></div>
+                </div>
+            </div>
+
+            <div id="calorie-heatmap-card" data-tab="nutrition" class="bento-widget span-2x1">
+                <div class="widget-header">Calorie Heatmap</div>
+                <div id="calorie-heatmap-content">
+                    <div id="calorie-heatmap-container">
+                        <div class="skeleton-loader"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="weekend-analysis-card" data-tab="nutrition" class="bento-widget span-1x1">
+                <div class="widget-header">Weekend Patterns</div>
+                <div id="weekend-analysis-content">
+                    <div class="skeleton-loader"></div>
+                </div>
+            </div>
+
+            <!-- ANALYTICS TAB -->
+            <div id="metabolic-adaptation-card" data-tab="analytics" class="bento-widget span-2x1">
+                <div class="widget-header">Metabolic Adaptation</div>
+                <div id="metabolic-adaptation-content">
+                    <div class="skeleton-loader"></div>
+                </div>
+            </div>
+
+            <div id="periodization-card" data-tab="analytics" class="bento-widget span-1x1">
+                <div class="widget-header">Periodization</div>
+                <div id="periodization-list">
+                    <div class="skeleton-loader"></div>
+                </div>
+            </div>
+
+            <div id="period-comparison-card" data-tab="analytics" class="bento-widget span-2x1">
+                <div class="widget-header">Period Comparison</div>
+                <div id="period-comparison-content">
+                    <div class="skeleton-loader"></div>
+                </div>
+            </div>
+
+            <div id="data-health-card" data-tab="analytics" class="bento-widget span-1x1">
+                <div class="widget-header">Data Health</div>
+                <div id="data-health-content">
+                    <div class="skeleton-loader"></div>
+                </div>
+            </div>
+
+            <div id="correlation-matrix-card" data-tab="analytics" class="bento-widget span-2x1">
                 <div class="widget-header">Correlations</div>
                 <div id="correlation-matrix-content">
                     <div id="correlation-matrix-container">
@@ -329,155 +347,23 @@
                 </div>
             </div>
 
-            <div id="scatter-card" class="bento-widget span-1x1">
+            <div id="scatter-card" data-tab="analytics" class="bento-widget span-1x1">
                 <div class="widget-header">Scatter Plot</div>
                 <div id="correlation-scatter-container" style="width:100%; height:100%;">
                     <div class="skeleton-loader"></div>
                 </div>
             </div>
 
-            <!-- ADVANCED INSIGHTS -->
-            <div id="insight-summary-card" class="bento-widget span-2x1">
-                <div class="widget-header">Insight Summary</div>
-                <div id="insight-summary"></div>
-            </div>
-
-            <div id="periodization-card" class="bento-widget span-1x1">
-                <div class="widget-header">Periodization</div>
-                <div id="periodization-list">
-                    <div class="skeleton-loader"></div>
-                </div>
-            </div>
-
-            <div id="period-comparison-card" class="bento-widget span-2x1">
-                <div class="widget-header">Period Comparison</div>
-                <div id="period-comparison-content">
-                    <div class="skeleton-loader"></div>
-                </div>
-            </div>
-
-            <div id="monthly-report-card" class="bento-widget span-2x1">
+            <div id="monthly-report-card" data-tab="analytics" class="bento-widget span-2x1">
                 <div class="widget-header">Monthly Reports</div>
                 <div id="monthly-report-content">
                     <div class="skeleton-loader"></div>
                 </div>
             </div>
 
-            <div id="event-countdown-card" class="bento-widget span-1x1">
-                <div class="widget-header">Event Countdown</div>
-                <div id="event-countdown-content">
-                    <div class="skeleton-loader"></div>
-                </div>
-            </div>
-
-            <div id="rolling-averages-card" class="bento-widget span-2x1">
-                <div class="widget-header">Rolling Averages</div>
-                <div id="rolling-averages-content">
-                    <div class="skeleton-loader"></div>
-                </div>
-            </div>
-
-            <div id="streak-tracker-card" class="bento-widget span-1x1">
-                <div class="widget-header">Streak Tracker</div>
-                <div id="streak-tracker-content">
-                    <div class="skeleton-loader"></div>
-                </div>
-            </div>
-
-            <div id="plateau-breaker-card" class="bento-widget span-1x1">
-                <div class="widget-header">Plateau Breaker</div>
-                <div id="plateau-breaker-content">
-                    <div class="skeleton-loader"></div>
-                </div>
-            </div>
-
-            <div id="what-worked-card" class="bento-widget span-2x1">
-                <div class="widget-header">What Worked</div>
-                <div id="what-worked-content">
-                    <div class="skeleton-loader"></div>
-                </div>
-            </div>
-
-            <div id="rate-optimizer-card" class="bento-widget span-1x1">
-                <div class="widget-header">Rate Optimizer</div>
-                <div id="rate-optimizer-content">
-                    <div class="skeleton-loader"></div>
-                </div>
-            </div>
-
-            <div id="adaptive-rate-card" class="bento-widget span-1x1">
-                <div class="widget-header">Adaptive Rate</div>
-                <div id="adaptive-rate-content">
-                    <div class="skeleton-loader"></div>
-                </div>
-            </div>
-
-            <div id="prediction-bands-card" class="bento-widget span-2x1">
-                <div class="widget-header">Prediction Bands</div>
-                <div id="prediction-bands-content">
-                    <div class="skeleton-loader"></div>
-                </div>
-            </div>
-
-            <div id="calorie-audit-card" class="bento-widget span-1x1">
-                <div class="widget-header">Calorie Audit</div>
-                <div id="calorie-audit-content">
-                    <div class="skeleton-loader"></div>
-                </div>
-            </div>
-
-            <div id="data-health-card" class="bento-widget span-1x1">
-                <div class="widget-header">Data Health</div>
-                <div id="data-health-content">
-                    <div class="skeleton-loader"></div>
-                </div>
-            </div>
-
-            <div id="weekend-analysis-card" class="bento-widget span-1x1">
-                <div class="widget-header">Weekend Patterns</div>
-                <div id="weekend-analysis-content">
-                    <div class="skeleton-loader"></div>
-                </div>
-            </div>
-
-            <div id="macro-impact-card" class="bento-widget span-1x1">
-                <div class="widget-header">Macro Impact</div>
-                <div id="macro-impact-content">
-                    <div class="skeleton-loader"></div>
-                </div>
-            </div>
-
-            <div id="water-weight-card" class="bento-widget span-1x1">
-                <div class="widget-header">Water Weight</div>
-                <div id="water-weight-content">
-                    <div class="skeleton-loader"></div>
-                </div>
-            </div>
-
-            <div id="reverse-diet-card" class="bento-widget span-1x1">
-                <div class="widget-header">Reverse Diet</div>
-                <div id="reverse-diet-content">
-                    <div class="skeleton-loader"></div>
-                </div>
-            </div>
-
-            <div id="metabolic-adaptation-card" class="bento-widget span-2x1">
-                <div class="widget-header">Metabolic Adaptation</div>
-                <div id="metabolic-adaptation-content">
-                    <div class="skeleton-loader"></div>
-                </div>
-            </div>
-
-            <div id="refeed-recommender-card" class="bento-widget span-2x1">
-                <div class="widget-header">Refeed & Diet-Break Coach</div>
+            <div id="refeed-recommender-card" data-tab="analytics" class="bento-widget span-1x1">
+                <div class="widget-header">Refeed &amp; Diet-Break Coach</div>
                 <div id="refeed-recommender-content">
-                    <div class="skeleton-loader"></div>
-                </div>
-            </div>
-
-            <div id="refeed-history-card" class="bento-widget span-1x1">
-                <div class="widget-header">Refeed History</div>
-                <div id="refeed-history-content">
                     <div class="skeleton-loader"></div>
                 </div>
             </div>

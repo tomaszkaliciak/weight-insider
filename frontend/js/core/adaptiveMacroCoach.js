@@ -71,31 +71,49 @@ export const AdaptiveMacroCoach = {
     // Recommended daily fiber (14g per 1000 kcal)
     const fiberGrams = Math.max(25, Math.round((avgDailyCalorieTarget / 1000) * 14));
 
-    // Maintenance corridor (e.g. ±0.75 kg around target or current SMA)
+    // Maintenance corridor (e.g. ±corridorKg around target or current SMA)
+    const corridorHalfWidth = settings.corridorKg != null && Number.isFinite(parseFloat(settings.corridorKg))
+      ? parseFloat(settings.corridorKg)
+      : 0.75;
     const corridorCenter = (phase === 'maintenance' && goal.weight != null)
       ? goal.weight
       : (stats.currentSma || currentWeightKg);
     const maintenanceCorridor = {
       center: Math.round(corridorCenter * 10) / 10,
-      min: Math.round((corridorCenter - 0.75) * 10) / 10,
-      max: Math.round((corridorCenter + 0.75) * 10) / 10,
+      min: Math.round((corridorCenter - corridorHalfWidth) * 10) / 10,
+      max: Math.round((corridorCenter + corridorHalfWidth) * 10) / 10,
     };
 
     // Training vs Rest day split (4 training, 3 rest days)
     const trainingDayBonusKcal = 150;
     const restDayReductionKcal = Math.round((trainingDayBonusKcal * 4) / 3);
 
-    const trainingTargetKcal = avgDailyCalorieTarget + trainingDayBonusKcal;
-    const trainingCarbGrams = Math.round(carbGrams + (trainingDayBonusKcal / 4));
+    const trainingTargetKcal = Math.max(1200, avgDailyCalorieTarget + trainingDayBonusKcal);
+    const trainingCarbGrams = Math.max(25, Math.round(carbGrams + (trainingDayBonusKcal / 4)));
 
-    const restTargetKcal = avgDailyCalorieTarget - restDayReductionKcal;
-    const restCarbGrams = Math.round(carbGrams - (restDayReductionKcal / 4));
+    const restTargetKcal = Math.max(1200, avgDailyCalorieTarget - restDayReductionKcal);
+    const restCarbGrams = Math.max(25, Math.round(carbGrams - (restDayReductionKcal / 4)));
+
+    const dayType = ['normal', 'training', 'rest'].includes(settings.dayType) ? settings.dayType : 'normal';
+    const activeDailyCalorieTarget = dayType === 'training'
+      ? trainingTargetKcal
+      : dayType === 'rest'
+        ? restTargetKcal
+        : avgDailyCalorieTarget;
+    const activeTargets = {
+      protein: proteinGrams,
+      carbs: dayType === 'training' ? trainingCarbGrams : dayType === 'rest' ? restCarbGrams : carbGrams,
+      fat: fatGrams,
+      fiber: fiberGrams,
+    };
 
     return {
       phase,
       dietStyle,
+      dayType,
       proteinPerKg,
       avgDailyCalorieTarget,
+      activeDailyCalorieTarget,
       targetRateKgWk,
       targets: {
         protein: proteinGrams,
@@ -103,6 +121,7 @@ export const AdaptiveMacroCoach = {
         fat: fatGrams,
         fiber: fiberGrams,
       },
+      activeTargets,
       maintenanceCorridor,
       trainingDays: {
         calories: trainingTargetKcal,
@@ -118,6 +137,30 @@ export const AdaptiveMacroCoach = {
       },
       tdee: Math.round(tdee),
       currentWeightKg: Math.round(currentWeightKg * 10) / 10,
+    };
+  },
+
+  /**
+   * Computes completed-day calorie bank vs current target over the last up-to-7 logged days.
+   * Excludes today's in-progress log when previous completed days exist.
+   */
+  getWeeklyFlexBank(stateSnapshot, planOverride) {
+    const state = stateSnapshot || StateManager.getState();
+    const plan = planOverride || this.calculatePlan(state);
+    const processedData = Selectors.selectProcessedData(state) || [];
+    const todayStr = Utils.formatDate(new Date());
+    const completedLogged = processedData.filter(
+      (d) => d.dateString !== todayStr && d.calorieIntake != null && d.calorieIntake > 0,
+    );
+    const sample = completedLogged.slice(-7);
+    if (!sample.length) {
+      return { bankedKcal: null, daysCount: 0 };
+    }
+    const totalLogged = sample.reduce((sum, d) => sum + d.calorieIntake, 0);
+    const totalBudget = plan.avgDailyCalorieTarget * sample.length;
+    return {
+      bankedKcal: Math.round(totalBudget - totalLogged),
+      daysCount: sample.length,
     };
   },
 
@@ -148,11 +191,15 @@ export const AdaptiveMacroCoach = {
     const loggedFat = latestPoint?.fat ?? 0;
     const loggedFiber = latestPoint?.fiber ?? 0;
 
-    const remainingCalories = plan.avgDailyCalorieTarget - loggedCalories;
-    const remainingProtein = Math.max(0, plan.targets.protein - loggedProtein);
-    const remainingCarbs = Math.max(0, plan.targets.carbs - loggedCarbs);
-    const remainingFat = Math.max(0, plan.targets.fat - loggedFat);
-    const remainingFiber = Math.max(0, plan.targets.fiber - loggedFiber);
+    const dailyCalorieTarget = plan.activeDailyCalorieTarget ?? plan.avgDailyCalorieTarget;
+    const targetMacros = plan.activeTargets ?? plan.targets;
+
+    const remainingCalories = dailyCalorieTarget - loggedCalories;
+    const remainingProtein = Math.max(0, targetMacros.protein - loggedProtein);
+    const remainingCarbs = Math.max(0, targetMacros.carbs - loggedCarbs);
+    const remainingFat = Math.max(0, targetMacros.fat - loggedFat);
+    const remainingFiber = Math.max(0, targetMacros.fiber - loggedFiber);
+    const weeklyFlexBank = this.getWeeklyFlexBank(state, plan);
 
     // Maintenance corridor checking
     let corridorStatus = 'in_corridor';
@@ -168,6 +215,9 @@ export const AdaptiveMacroCoach = {
       dateString: latestPoint?.dateString || todayStr,
       isToday,
       plan,
+      dayType: plan.dayType,
+      dailyCalorieTarget,
+      weeklyFlexBank,
       weight: currentWeight != null ? Math.round(currentWeight * 10) / 10 : null,
       currentSma: stats.currentSma != null ? Math.round(stats.currentSma * 10) / 10 : null,
       rate: stats.regressionSlopeWeekly ?? stats.currentWeeklyRate ?? 0,
@@ -186,11 +236,11 @@ export const AdaptiveMacroCoach = {
         fiber: remainingFiber,
       },
       percentages: {
-        calories: Math.min(200, Math.round((loggedCalories / (plan.avgDailyCalorieTarget || 1)) * 100)),
-        protein: Math.min(200, Math.round((loggedProtein / (plan.targets.protein || 1)) * 100)),
-        carbs: Math.min(200, Math.round((loggedCarbs / (plan.targets.carbs || 1)) * 100)),
-        fat: Math.min(200, Math.round((loggedFat / (plan.targets.fat || 1)) * 100)),
-        fiber: Math.min(200, Math.round((loggedFiber / (plan.targets.fiber || 1)) * 100)),
+        calories: Math.min(200, Math.round((loggedCalories / (dailyCalorieTarget || 1)) * 100)),
+        protein: Math.min(200, Math.round((loggedProtein / (targetMacros.protein || 1)) * 100)),
+        carbs: Math.min(200, Math.round((loggedCarbs / (targetMacros.carbs || 1)) * 100)),
+        fat: Math.min(200, Math.round((loggedFat / (targetMacros.fat || 1)) * 100)),
+        fiber: Math.min(200, Math.round((loggedFiber / (targetMacros.fiber || 1)) * 100)),
       },
       corridorStatus,
     };
@@ -199,10 +249,10 @@ export const AdaptiveMacroCoach = {
   /**
    * Applies the calculated plan targets into persistent MacroTargetService storage.
    */
-  applyPlan(plan) {
+  applyPlan(plan, { silent = false } = {}) {
     if (!plan || !plan.targets) return;
     const existing = MacroTargetService.load();
-    MacroTargetService.save({ ...existing, ...plan.targets });
+    MacroTargetService.save({ ...existing, ...(plan.activeTargets || plan.targets) });
     StateManager.dispatch({
       type: 'UPDATE_SETTINGS',
       payload: {
@@ -212,10 +262,12 @@ export const AdaptiveMacroCoach = {
         dietStyle: plan.dietStyle,
       },
     });
-    Utils.showStatusMessage(
-      `Adaptive Macro Plan applied! Target: ${plan.avgDailyCalorieTarget} kcal (${plan.targets.protein}g P / ${plan.targets.carbs}g C / ${plan.targets.fat}g F).`,
-      'success',
-      4000
-    );
+    if (!silent) {
+      Utils.showStatusMessage(
+        `Adaptive Macro Plan applied! Target: ${plan.activeDailyCalorieTarget ?? plan.avgDailyCalorieTarget} kcal (${plan.targets.protein}g P / ${plan.targets.carbs}g C / ${plan.targets.fat}g F).`,
+        'success',
+        4000
+      );
+    }
   }
 };

@@ -5,28 +5,25 @@ header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin: 12px auto 18px;
-    padding: 10px 14px 10px 12px;
+    margin: 10px auto 12px;
+    padding: 8px 14px;
     flex-shrink: 0;
     position: sticky;
-    top: 12px;
+    top: 8px;
     z-index: 100;
-    background: var(--glass-bg);
-    backdrop-filter: blur(var(--glass-blur)) saturate(160%);
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
-    border-radius: var(--radius-xl, 22px);
-    box-shadow: var(--elev-2);
+    background: var(--bg-card);
+    border-radius: 10px;
+    box-shadow: none;
     border: 1px solid var(--border-color);
     transition:
         background-color var(--transition-speed) var(--transition-ease),
-        box-shadow var(--transition-speed) var(--transition-ease),
         border-color var(--transition-speed) var(--transition-ease);
 }
 
 body.dark-theme header,
 body.gruvbox-theme header {
-    background: var(--glass-bg);
-    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.28);
+    background: var(--bg-card);
+    box-shadow: none;
 }
 
 /* --- Header controls group (preset selector + theme toggle) --- */
@@ -41,6 +38,37 @@ body.gruvbox-theme header {
 .preset-container {
     display: flex;
     align-items: center;
+    gap: 4px;
+}
+
+.preset-pill-btn {
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    white-space: nowrap;
+}
+
+.preset-pill-btn:hover {
+    border-color: var(--primary-color);
+    color: var(--text-primary);
+}
+
+.preset-pill-btn.active {
+    background: var(--primary-color);
+    color: var(--text-on-primary, #ffffff);
+    border-color: var(--primary-color);
+}
+
+@media (max-width: 900px) {
+    .preset-container {
+        display: none;
+    }
 }
 
 .preset-select {
@@ -1832,10 +1860,11 @@ body.motion-reduced * {
 }
 
 .refeed-card {
-  border: 1px solid var(--ribbon-color, var(--border-color));
+  border: 1px solid var(--border-color);
+  border-left: 3px solid var(--ribbon-color, var(--primary-color));
   border-radius: 8px;
   padding: 12px 14px;
-  background: var(--bg-secondary);
+  background: var(--panel-bg);
 }
 
 .refeed-ribbon {

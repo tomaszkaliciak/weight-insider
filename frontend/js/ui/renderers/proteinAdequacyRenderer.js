@@ -45,7 +45,7 @@ export const ProteinAdequacyRenderer = {
             Utils.renderEmptyState(this._container, {
                 title: 'No protein data',
                 detail: 'Sync macros from Fitatu to track protein adequacy.',
-                icon: '🥩',
+                icon: '--',
             });
             return;
         }
@@ -59,9 +59,9 @@ export const ProteinAdequacyRenderer = {
         const statusCls = avgProteinPerKg >= OPT_G_PER_KG ? 'adequate'
                         : avgProteinPerKg >= MIN_G_PER_KG ? 'moderate'
                         : 'low';
-        const statusLabel = avgProteinPerKg >= OPT_G_PER_KG ? '✓ Optimal'
-                          : avgProteinPerKg >= MIN_G_PER_KG ? '⚠ Sufficient'
-                          : '✗ Below minimum';
+        const statusLabel = avgProteinPerKg >= OPT_G_PER_KG ? 'Optimal'
+                          : avgProteinPerKg >= MIN_G_PER_KG ? 'Sufficient'
+                          : 'Below minimum';
 
         this._container.innerHTML = `
             <div class="pa-header">

@@ -12,33 +12,19 @@ import { ThemeManager } from "./core/themeManager.js";
 import { GoalManager } from "./core/goalManager.js";
 import { AnnotationManager } from "./core/annotationManager.js";
 import { MasterUpdater } from "./ui/masterUpdater.js";
-import { LegendManager } from "./ui/legendManager.js";
-import { InsightsGenerator } from "./ui/insightsGenerator.js";
 import { StatsDisplayRenderer } from "./ui/renderers/statsDisplayRenderer.js";
 import { AnnotationListRenderer } from "./ui/renderers/annotationListRenderer.js";
 import { PeriodizationRenderer } from "./ui/renderers/periodizationRenderer.js";
 import { PeriodComparisonRenderer } from "./ui/renderers/periodComparisonRenderer.js";
 import { GoalAlertRenderer } from "./ui/renderers/goalAlertRenderer.js";
 import { GoalInlineStatusRenderer } from "./ui/renderers/goalInlineStatusRenderer.js";
-import { GoalSuggestionRenderer } from "./ui/renderers/goalSuggestionRenderer.js";
 import { GoalHistoryRenderer } from "./ui/renderers/goalHistoryRenderer.js";
-import { EventCountdownRenderer } from "./ui/renderers/eventCountdownRenderer.js";
 import { WeekendAnalysisRenderer } from "./ui/renderers/weekendAnalysisRenderer.js";
-import { PredictionBandsRenderer } from "./ui/renderers/predictionBandsRenderer.js";
-import { AdaptiveRateRenderer } from "./ui/renderers/adaptiveRateRenderer.js";
 import { CalorieAuditRenderer } from "./ui/renderers/calorieAuditRenderer.js";
 import { DataHealthRenderer } from "./ui/renderers/dataHealthRenderer.js";
 import { MonthlyReportRenderer } from "./ui/renderers/monthlyReportRenderer.js";
-import { WhatWorkedRenderer } from "./ui/renderers/whatWorkedRenderer.js";
-import { PlateauBreakerRenderer } from "./ui/renderers/plateauBreakerRenderer.js";
-import { RollingAveragesRenderer } from "./ui/renderers/rollingAveragesRenderer.js";
 import { TdeeAccuracyRenderer } from "./ui/renderers/tdeeAccuracyRenderer.js";
 import { CalorieHeatmapRenderer } from "./ui/renderers/calorieHeatmapRenderer.js";
-import { StreakTrackerRenderer } from "./ui/renderers/streakTrackerRenderer.js";
-import { WaterWeightRenderer } from "./ui/renderers/waterWeightRenderer.js";
-import { ReverseDietRenderer } from "./ui/renderers/reverseDietRenderer.js";
-import { RateOptimizerRenderer } from "./ui/renderers/rateOptimizerRenderer.js";
-import { WeeklySummaryUpdater } from "./ui/weeklySummaryUpdater.js";
 import { Utils } from "./core/utils.js";
 import { CONFIG } from "./config.js";
 import * as Selectors from "./core/selectors.js";
@@ -49,15 +35,11 @@ import { QuickStatsRenderer } from "./ui/renderers/quickStatsRenderer.js";
 import { KeyboardNav } from "./interactions/keyboardNav.js";
 import { SparklineRenderer } from "./ui/renderers/sparklineRenderer.js";
 import { EnergyBalanceRenderer } from "./ui/renderers/energyBalanceRenderer.js";
-import { SmartCoachRenderer } from "./ui/renderers/smartCoachRenderer.js";
 import { WeeklyReviewRenderer } from "./ui/renderers/weeklyReviewRenderer.js";
-import { ExecutiveHubRenderer } from "./ui/renderers/executiveHubRenderer.js";
 import { TodayGlanceRenderer } from "./ui/renderers/todayGlanceRenderer.js";
-import { MacroCorrelationRenderer } from "./ui/renderers/macroCorrelationRenderer.js";
 import { CorrelationMatrixRenderer } from "./ui/renderers/correlationMatrixRenderer.js";
 import { MetabolicAdaptationRenderer } from "./ui/renderers/metabolicAdaptationRenderer.js";
 import { GoalSimulatorRenderer } from "./ui/renderers/goalSimulatorRenderer.js";
-import { EnergySankeyRenderer } from "./ui/renderers/energySankeyRenderer.js";
 import { DataTableModal } from "./ui/dataTableModal.js";
 import { WeeklyCheckinModal } from "./ui/weeklyCheckinModal.js";
 import { StrategyModal } from "./ui/strategyModal.js";
@@ -65,6 +47,7 @@ import { ChartControls } from "./ui/chartControls.js";
 import { VitalStatsEnricher } from "./ui/renderers/vitalStatsEnricher.js";
 import { WidgetCollapser } from "./ui/widgetCollapser.js";
 import { WidgetVisibility } from "./ui/widgetVisibility.js";
+import { WorkspaceTabs } from "./ui/workspaceTabs.js";
 import { MobileNav } from "./ui/mobileNav.js";
 import { ManualEntryService } from "./core/manualEntryService.js";
 import { MacroSummaryRenderer } from "./ui/renderers/macroSummaryRenderer.js";
@@ -144,12 +127,13 @@ async function initialize() {
     // 1c. Initialize Chart Controls (Fullscreen, etc.)
     ChartControls.init();
 
-    // 1d. Initialize Widget Collapse/Expand
+    // 1d. Initialize Widget Collapse/Expand & Workspace Tabs
     WidgetCollapser.init();
     WidgetVisibility.init();
 
     // 1d-ii. Dashboard presets (must run after WidgetCollapser.init so it can override)
     DashboardPresets.init();
+    WorkspaceTabs.init();
 
     // 1e. Mobile navigation FAB
     MobileNav.init();
@@ -165,6 +149,10 @@ async function initialize() {
     ChartChrome.init();
     WidgetEmptiness.init();
     SyncController.init();
+
+    document.getElementById("goal-open-strategy-btn")?.addEventListener("click", () => {
+      StrategyModal.open();
+    });
 
 
 
@@ -198,19 +186,13 @@ async function initialize() {
     // --- Critical: always initialize immediately ---
     MasterUpdater.init();
     TodayGlanceRenderer.init();
-    ExecutiveHubRenderer.init();
     AnnotationListRenderer.init();
     StatsDisplayRenderer.init();
     GoalAlertRenderer.init();
     GoalInlineStatusRenderer.init();
     VitalStatsEnricher.init();
-    GoalSuggestionRenderer.init();
     GoalHistoryRenderer.init();
-    SmartCoachRenderer.init();
     TdeeAccuracyRenderer.init();
-    // WeeklySummaryUpdater.init(); // Container not found in DOM
-    // LegendManager.init(); // Container not found in DOM
-    InsightsGenerator.init();
     ProgressRing.init();
     QuickStatsRenderer.init();
     KeyboardNav.init();
@@ -219,31 +201,18 @@ async function initialize() {
     WeeklyCheckinModal.init();
     StrategyModal.init();
 
-    // Sidebar/non-bento renderers: init immediately (they target hidden panels,
-    // IntersectionObserver would never fire for collapsed sidebar content).
-    MacroCorrelationRenderer.init();
+    // Non-deferred renderers for sidebars/goal
     PeriodizationRenderer.init();
     PeriodComparisonRenderer.init();
-    EventCountdownRenderer.init();
     WeekendAnalysisRenderer.init();
-    PredictionBandsRenderer.init();
-    AdaptiveRateRenderer.init();
     CalorieAuditRenderer.init();
     DataHealthRenderer.init();
     MonthlyReportRenderer.init();
-    WhatWorkedRenderer.init();
-    PlateauBreakerRenderer.init();
-    RollingAveragesRenderer.init();
-    StreakTrackerRenderer.init();
-    WaterWeightRenderer.init();
-    ReverseDietRenderer.init();
-    RateOptimizerRenderer.init();
     MetabolicAdaptationRenderer.init();
     GoalSimulatorRenderer.init();
 
-    // --- Deferred: bento widgets below the fold ---
+    // --- Deferred: bento widgets across tabs ---
     lazyInit(EnergyBalanceRenderer,    'energy-balance-card');
-    lazyInit(EnergySankeyRenderer,     'energy-sankey-card');
     lazyInit(MacroSummaryRenderer,     'macro-summary-card');
     lazyInit(ProteinAdequacyRenderer,  'protein-adequacy-card');
     lazyInit(WeeklyReviewRenderer,     'weekly-review-card');

@@ -61,15 +61,15 @@ export const VitalStatsEnricher = {
                 stats.regressionSlopeWeekly;
             if (recentRate != null && !isNaN(recentRate)) {
                 if (stats.currentSma != null && stats.minWeight != null && Math.abs(stats.currentSma - stats.minWeight) < 0.3) {
-                    changeD.textContent = '🎯 New low!';
+                    changeD.textContent = 'Period low';
                     changeD.className = 'stat-delta stat-delta--special';
                 } else {
                     // Match SMA card neutral band (kg/wk) for Cutting / Gaining / Steady
                     const band = 0.03;
                     const direction =
-                        recentRate < -band ? 'Cutting ↓' :
-                            recentRate > band ? 'Gaining ↑' :
-                                'Steady →';
+                        recentRate < -band ? 'Cutting' :
+                            recentRate > band ? 'Gaining' :
+                                'Steady';
                     changeD.textContent = direction;
                     changeD.className = 'stat-delta stat-delta--neutral';
                 }
@@ -102,8 +102,8 @@ export const VitalStatsEnricher = {
         if (rateD) {
             const fb = stats.targetRateFeedback;
             if (fb && fb.text) {
-                // Shorten to first clause before comma/period
-                const shortText = fb.text.split(/[,.]/)[0].trim();
+                // Shorten to first clause without splitting decimal numbers like 0.45
+                const shortText = fb.text.split(/,(?!\d)|\.(?!\d)/)[0].trim();
                 const cls = fb.class === 'positive' ? 'stat-delta--down'
                     : fb.class === 'negative' ? 'stat-delta--up'
                         : 'stat-delta--neutral';

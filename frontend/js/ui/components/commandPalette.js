@@ -137,39 +137,43 @@ export const CommandPalette = {
   _getAllCommands() {
     const commands = [
       // Quick Actions
-      { id: 'act-strategy', category: 'Action', title: 'Diet Strategy & Phase Setup (Cut / Bulk / Maintenance)', icon: '🎯', action: () => StrategyModal.open() },
-      { id: 'act-checkin', category: 'Action', title: 'Weekly Coach Check-In (Macro & Calorie Target Updates)', icon: '📋', action: () => WeeklyCheckinModal.open() },
-      { id: 'act-sync', category: 'Action', title: 'Sync Now (Fitatu & Health Connect)', icon: '🔄', action: () => document.getElementById('sync-now-btn')?.click() },
-      { id: 'act-log', category: 'Action', title: 'Log Daily Entry (Weight & Calories)', icon: '✏️', action: () => this._triggerLogWidget() },
-      { id: 'act-toggle-theme', category: 'Action', title: 'Toggle Light / Dark Theme', icon: '🌓', action: () => ThemeManager.toggleTheme() },
-      { id: 'act-export', category: 'Action', title: 'Export Application Settings & Data', icon: '📥', action: () => document.getElementById('settings-export-btn')?.click() },
+      { id: 'act-strategy', category: 'Action', title: 'Diet Strategy & Phase Setup (Cut / Bulk / Maintenance)', icon: 'SET', action: () => StrategyModal.open() },
+      { id: 'act-checkin', category: 'Action', title: 'Weekly Coach Check-In (Macro & Calorie Target Updates)', icon: 'COACH', action: () => WeeklyCheckinModal.open() },
+      { id: 'act-sync', category: 'Action', title: 'Sync Now (Fitatu & Health Connect)', icon: 'SYNC', action: () => document.getElementById('sync-now-btn')?.click() },
+      { id: 'act-log', category: 'Action', title: 'Log Daily Entry (Weight & Calories)', icon: 'LOG', action: () => this._triggerLogWidget() },
+      { id: 'act-toggle-theme', category: 'Action', title: 'Toggle Light / Dark Theme', icon: 'THEME', action: () => ThemeManager.toggleTheme() },
+      { id: 'act-export', category: 'Action', title: 'Export Application Settings & Data', icon: 'EXP', action: () => document.getElementById('settings-export-btn')?.click() },
+
+      // Workspace Tabs
+      { id: 'tab-overview', category: 'Workspace Tab', title: 'Switch to Overview Tab', icon: 'TAB', action: () => this._switchTab('overview') },
+      { id: 'tab-nutrition', category: 'Workspace Tab', title: 'Switch to Nutrition Tab', icon: 'TAB', action: () => this._switchTab('nutrition') },
+      { id: 'tab-analytics', category: 'Workspace Tab', title: 'Switch to Analytics Tab', icon: 'TAB', action: () => this._switchTab('analytics') },
 
       // Ranges
-      { id: 'range-7', category: 'Range', title: 'Analysis Range: Last 7 Days', icon: '📅', action: () => this._setRangeDays(7) },
-      { id: 'range-30', category: 'Range', title: 'Analysis Range: Last 30 Days (Default)', icon: '📅', action: () => this._setRangeDays(30) },
-      { id: 'range-90', category: 'Range', title: 'Analysis Range: Last 90 Days', icon: '📅', action: () => this._setRangeDays(90) },
-      { id: 'range-all', category: 'Range', title: 'Analysis Range: All Data', icon: '📅', action: () => this._setRangeDays('all') },
-      { id: 'range-phase', category: 'Range', title: 'Analysis Range: This Phase', icon: '📅', action: () => this._setRangeDays('phase') },
-      { id: 'act-inspect-day', category: 'Action', title: 'Inspect latest day', icon: '🔎', action: () => this._inspectLatestDay() },
+      { id: 'range-7', category: 'Range', title: 'Analysis Range: Last 7 Days', icon: '7D', action: () => this._setRangeDays(7) },
+      { id: 'range-30', category: 'Range', title: 'Analysis Range: Last 30 Days (Default)', icon: '30D', action: () => this._setRangeDays(30) },
+      { id: 'range-90', category: 'Range', title: 'Analysis Range: Last 90 Days', icon: '90D', action: () => this._setRangeDays(90) },
+      { id: 'range-all', category: 'Range', title: 'Analysis Range: All Data', icon: 'ALL', action: () => this._setRangeDays('all') },
+      { id: 'range-phase', category: 'Range', title: 'Analysis Range: This Phase', icon: 'PHS', action: () => this._setRangeDays('phase') },
+      { id: 'act-inspect-day', category: 'Action', title: 'Inspect latest day', icon: 'DAY', action: () => this._inspectLatestDay() },
 
       // Presets
-      { id: 'preset-executive', category: 'Preset View', title: 'Switch to Executive Overview', icon: '📊', action: () => DashboardPresets.applyPreset('executive') },
-      { id: 'preset-cut', category: 'Preset View', title: 'Switch to Weight Loss (Cut) Focus', icon: '🎯', action: () => DashboardPresets.applyPreset('cut') },
-      { id: 'preset-nutrition', category: 'Preset View', title: 'Switch to Nutrition & Energy Focus', icon: '🥗', action: () => DashboardPresets.applyPreset('nutrition') },
-      { id: 'preset-complete', category: 'Preset View', title: 'Switch to Complete View (All Widgets)', icon: '⚡', action: () => DashboardPresets.applyPreset('complete') },
+      { id: 'preset-morning', category: 'Preset View', title: 'Preset: Morning Check-in', icon: 'VIEW', action: () => DashboardPresets.applyPreset('morning-checkin') },
+      { id: 'preset-nutrition', category: 'Preset View', title: 'Preset: Nutrition Focus', icon: 'VIEW', action: () => DashboardPresets.applyPreset('nutrition-focus') },
+      { id: 'preset-deep', category: 'Preset View', title: 'Preset: Deep Dive (All Cards)', icon: 'VIEW', action: () => DashboardPresets.applyPreset('deep-dive') },
     ];
 
     // Add Widget Jump Commands dynamically from DOM
     const widgets = document.querySelectorAll('.bento-widget');
     widgets.forEach((w) => {
-      const header = w.querySelector('.widget-header, .text-subhero');
+      const header = w.querySelector('.widget-header, .glance-title');
       const title = header ? header.textContent.trim() : w.id;
       if (title && w.id) {
         commands.push({
           id: `widget-${w.id}`,
           category: 'Jump to Widget',
           title: title,
-          icon: '📍',
+          icon: 'GO',
           action: () => this._jumpToWidget(w.id),
         });
       }
@@ -254,10 +258,21 @@ export const CommandPalette = {
     }
   },
 
+  _switchTab(tab) {
+    import('../workspaceTabs.js').then(({ WorkspaceTabs }) => {
+      WorkspaceTabs.setTab(tab);
+    });
+  },
+
   _jumpToWidget(widgetId) {
     const el = document.getElementById(widgetId);
     if (el) {
-      import('../widgetVisibility.js').then(({ WidgetVisibility }) => {
+      const tab = el.dataset.tab;
+      Promise.all([
+        import('../widgetVisibility.js'),
+        import('../workspaceTabs.js'),
+      ]).then(([{ WidgetVisibility }, { WorkspaceTabs }]) => {
+        if (tab && tab !== 'all') WorkspaceTabs.setTab(tab);
         WidgetVisibility.show(widgetId);
         el.classList.remove('widget-collapsed');
         el.scrollIntoView({ behavior: 'smooth', block: 'center' });

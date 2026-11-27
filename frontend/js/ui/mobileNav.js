@@ -63,7 +63,15 @@ export const MobileNav = {
       const a = document.createElement("a");
       a.href = `#${widget.id}`;
       a.textContent = label;
-      a.addEventListener("click", () => this._close());
+      a.addEventListener("click", () => {
+        const tab = widget.dataset.tab;
+        if (tab && tab !== "all") {
+          import("./workspaceTabs.js").then(({ WorkspaceTabs }) => {
+            WorkspaceTabs.setTab(tab);
+          });
+        }
+        this._close();
+      });
       li.appendChild(a);
       list.appendChild(li);
     });

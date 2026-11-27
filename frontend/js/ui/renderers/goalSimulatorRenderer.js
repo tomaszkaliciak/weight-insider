@@ -4,6 +4,7 @@
 import { StateManager, ActionTypes } from '../../core/stateManager.js';
 import { Utils } from '../../core/utils.js';
 import { GoalManager } from '../../core/goalManager.js';
+import { StrategyService } from '../../core/strategyService.js';
 import { VisibilityManager } from '../visibilityManager.js';
 import * as Selectors from '../../core/selectors.js';
 import * as d3 from 'd3';
@@ -219,7 +220,6 @@ export const GoalSimulatorRenderer = {
     },
 
     _applyGoalAction(actionFactory) {
-        const state = StateManager.getState();
         const goalPatch = actionFactory?.();
         if (!goalPatch) return;
         StateManager.dispatch({
@@ -227,6 +227,7 @@ export const GoalSimulatorRenderer = {
             payload: goalPatch,
         });
         GoalManager.save();
+        StrategyService.syncFromGoal(goalPatch);
         Utils.showStatusMessage(
             `Goal updated to ${goalPatch.weight?.toFixed?.(1) ?? goalPatch.weight} kg by ${Utils.formatDateDMY(goalPatch.date)}`,
             'success',
@@ -267,7 +268,6 @@ export const GoalSimulatorRenderer = {
         }
 
         const startDate = new Date();
-        const projectionDays = 90;
 
         // What-If scenario using slider values
         const whatIfRate = this._whatIfRateOverride !== null
@@ -287,29 +287,8 @@ export const GoalSimulatorRenderer = {
             ? Math.round(currentTDEE + (whatIfRate / 7) * 7700)
             : null;
 
-        // Define Scenarios
-        const scenarios = [
-            {
-                label: "Current Trend",
-                rate: currentRate,
-                color: "var(--primary-color)",
-                data: this._projectScenario(startDate, currentWeight, currentRate, projectionDays, volatility)
-            },
-            {
-                label: "Conservative (-0.5kg)",
-                rate: -0.5,
-                color: "var(--info-color)",
-                data: this._projectScenario(startDate, currentWeight, -0.5, projectionDays, volatility)
-            },
-            {
-                label: "Aggressive (-1.0kg)",
-                rate: -1.0,
-                color: "var(--warning-color)",
-                data: this._projectScenario(startDate, currentWeight, -1.0, projectionDays, volatility)
-            }
-        ];
+        const hasPinnedOverlay = Boolean(state.simulationOverlay?.points?.length);
 
-        // Layout
         this._container.innerHTML = `
             ${confidence ? `
                 <div class="goal-confidence-meter">
@@ -347,38 +326,27 @@ export const GoalSimulatorRenderer = {
                     `).join('')}
                 </div>
             ` : ''}
-            <!-- A1: What-If Simulator -->
-            <div class="whatif-section">
-                <div class="whatif-header">
-                    <span class="whatif-title">What-If Simulator</span>
-                </div>
-                <div class="whatif-row">
-                    <label class="whatif-label">Calorie delta <span class="whatif-value-badge" id="wi-cal-val">${this._whatIfCalorieDelta > 0 ? '+' : ''}${this._whatIfCalorieDelta} kcal/day</span></label>
-                    <input type="range" id="wi-cal-slider" class="whatif-slider" min="-800" max="800" step="50" value="${this._whatIfCalorieDelta}">
-                </div>
-                <div class="whatif-row">
-                    <label class="whatif-label">Target rate <span class="whatif-value-badge" id="wi-rate-val">${whatIfRate > 0 ? '+' : ''}${whatIfRate.toFixed(2)} kg/wk</span></label>
-                    <input type="range" id="wi-rate-slider" class="whatif-slider" min="-1.5" max="0.5" step="0.05" value="${this._whatIfRateOverride !== null ? this._whatIfRateOverride : whatIfRate.toFixed(2)}">
-                </div>
-                <div class="whatif-outputs">
-                    ${whatIfCalorieTarget != null ? `<span class="whatif-chip">Budget: <strong>${whatIfCalorieTarget.toLocaleString()} kcal</strong></span>` : ''}
-                    ${whatIfETA ? `<span class="whatif-chip">ETA: <strong>${whatIfETA.toLocaleDateString('en-GB', {day:'numeric',month:'short',year:'numeric'})}</strong></span>` : ''}
-                </div>
-                <div class="whatif-actions">
-                    <button type="button" class="btn-primary whatif-pin-btn" id="wi-pin-btn">📌 Pin to chart</button>
-                    <button type="button" class="btn-secondary whatif-clear-btn" id="wi-clear-btn">Clear</button>
-                </div>
-            </div>
-            <div class="sim-legend">
-                ${scenarios.map(s => `
-                    <div class="sim-legend-item">
-                        <span class="dot" style="background:${s.color}"></span>
-                        <span class="label">${s.label} (${s.rate > 0 ? '+' : ''}${s.rate.toFixed(1)}/wk)</span>
-                        <span class="value">➜ ${s.data[s.data.length - 1].weight.toFixed(1)}kg</span>
+            <details class="goal-whatif-details" ${hasPinnedOverlay ? 'open' : ''}>
+                <summary>What-If Chart Overlay ${hasPinnedOverlay ? '(Pinned)' : ''}</summary>
+                <div class="whatif-section">
+                    <div class="whatif-row">
+                        <label class="whatif-label">Calorie delta <span class="whatif-value-badge" id="wi-cal-val">${this._whatIfCalorieDelta > 0 ? '+' : ''}${this._whatIfCalorieDelta} kcal/day</span></label>
+                        <input type="range" id="wi-cal-slider" class="whatif-slider" min="-800" max="800" step="50" value="${this._whatIfCalorieDelta}">
                     </div>
-                `).join('')}
-            </div>
-            <div id="goal-sim-chart"></div>
+                    <div class="whatif-row">
+                        <label class="whatif-label">Target rate <span class="whatif-value-badge" id="wi-rate-val">${whatIfRate > 0 ? '+' : ''}${whatIfRate.toFixed(2)} kg/wk</span></label>
+                        <input type="range" id="wi-rate-slider" class="whatif-slider" min="-1.5" max="0.5" step="0.05" value="${this._whatIfRateOverride !== null ? this._whatIfRateOverride : whatIfRate.toFixed(2)}">
+                    </div>
+                    <div class="whatif-outputs">
+                        ${whatIfCalorieTarget != null ? `<span class="whatif-chip">Budget: <strong>${whatIfCalorieTarget.toLocaleString()} kcal</strong></span>` : ''}
+                        ${whatIfETA ? `<span class="whatif-chip">ETA: <strong>${whatIfETA.toLocaleDateString('en-GB', {day:'numeric',month:'short',year:'numeric'})}</strong></span>` : ''}
+                    </div>
+                    <div class="whatif-actions">
+                        <button type="button" class="btn-primary whatif-pin-btn" id="wi-pin-btn">Pin to Chart</button>
+                        <button type="button" class="btn-secondary whatif-clear-btn" id="wi-clear-btn">Clear</button>
+                    </div>
+                </div>
+            </details>
         `;
 
         this._container.querySelectorAll('[data-goal-action]').forEach((button) => {
@@ -388,7 +356,6 @@ export const GoalSimulatorRenderer = {
             });
         });
 
-        // A1: wire up sliders
         const _self = this;
         const calSlider  = this._container.querySelector('#wi-cal-slider');
         const rateSlider = this._container.querySelector('#wi-rate-slider');
@@ -397,16 +364,26 @@ export const GoalSimulatorRenderer = {
         const pinBtn     = this._container.querySelector('#wi-pin-btn');
         const clearBtn   = this._container.querySelector('#wi-clear-btn');
 
-        const recompute = () => {
-            _self._whatIfCalorieDelta = parseInt(calSlider.value, 10);
-            _self._whatIfRateOverride = parseFloat(rateSlider.value);
+        const recompute = (source) => {
+            if (source === 'cal' && calSlider) {
+                _self._whatIfCalorieDelta = parseInt(calSlider.value, 10) || 0;
+                const derivedRate = currentRate + _self._whatIfComputeRate(_self._whatIfCalorieDelta);
+                _self._whatIfRateOverride = derivedRate;
+                if (rateSlider) rateSlider.value = derivedRate.toFixed(2);
+            } else if (rateSlider) {
+                _self._whatIfRateOverride = parseFloat(rateSlider.value);
+                const deltaKcal = Math.round(((_self._whatIfRateOverride - currentRate) * 7700) / 7);
+                _self._whatIfCalorieDelta = deltaKcal;
+                if (calSlider) calSlider.value = String(Math.max(-800, Math.min(800, Math.round(deltaKcal / 50) * 50)));
+            }
             const sign = v => v > 0 ? '+' : '';
             if (calBadge) calBadge.textContent = `${sign(_self._whatIfCalorieDelta)}${_self._whatIfCalorieDelta} kcal/day`;
-            if (rateBadge) rateBadge.textContent = `${sign(_self._whatIfRateOverride)}${_self._whatIfRateOverride.toFixed(2)} kg/wk`;
+            const displayRate = _self._whatIfRateOverride ?? whatIfRate;
+            if (rateBadge) rateBadge.textContent = `${sign(displayRate)}${displayRate.toFixed(2)} kg/wk`;
         };
 
-        calSlider?.addEventListener('input', recompute);
-        rateSlider?.addEventListener('input', recompute);
+        calSlider?.addEventListener('input', () => recompute('cal'));
+        rateSlider?.addEventListener('input', () => recompute('rate'));
 
         pinBtn?.addEventListener('click', () => {
             const rate = _self._whatIfRateOverride ?? whatIfRate;
@@ -424,91 +401,7 @@ export const GoalSimulatorRenderer = {
             _self._whatIfRateOverride = null;
             _self._render();
         });
-
-        this._renderChart(scenarios, projectionDays);
     },
 
-    _renderChart(scenarios, days) {
-        const chartContainer = document.getElementById('goal-sim-chart');
-        if (!chartContainer) return;
-
-        const width = chartContainer.offsetWidth - 20;
-        const height = 180;
-        if (width <= 0) return;
-
-        const margin = { top: 20, right: 40, bottom: 20, left: 40 };
-
-        d3.select('#goal-sim-chart').selectAll('*').remove();
-
-        const svg = d3.select('#goal-sim-chart')
-            .append('svg')
-            .attr('width', width + margin.left + margin.right)
-            .attr('height', height + margin.top + margin.bottom)
-            .append('g')
-            .attr('transform', `translate(${margin.left},${margin.top})`);
-
-        const allPoints = scenarios.flatMap(s => s.data);
-
-        const x = d3.scaleTime()
-            .domain(d3.extent(allPoints, d => d.date))
-            .range([0, width]);
-
-        const y = d3.scaleLinear()
-            .domain([
-                d3.min(allPoints, d => d.lower),
-                d3.max(allPoints, d => d.upper)
-            ])
-            .range([height, 0]);
-
-        const area = d3.area()
-            .x(d => x(d.date))
-            .y0(d => y(d.lower))
-            .y1(d => y(d.upper))
-            .curve(d3.curveMonotoneX);
-
-        scenarios.forEach(s => {
-            svg.append("path")
-                .datum(s.data)
-                .attr("fill", s.color)
-                .attr("fill-opacity", 0.1)
-                .attr("d", area);
-        });
-
-        const line = d3.line()
-            .x(d => x(d.date))
-            .y(d => y(d.weight))
-            .curve(d3.curveMonotoneX);
-
-        scenarios.forEach(s => {
-            svg.append("path")
-                .datum(s.data)
-                .attr("fill", "none")
-                .attr("stroke", s.color)
-                .attr("stroke-width", 2)
-                .attr("d", line);
-        });
-
-        svg.append("g")
-            .attr("transform", `translate(0,${height})`)
-            .call(d3.axisBottom(x).ticks(4).tickFormat(d3.timeFormat("%b %d")));
-
-        svg.append("g")
-            .call(d3.axisLeft(y).ticks(5));
-
-        svg.append("line")
-            .attr("x1", x(new Date()))
-            .attr("x2", x(new Date()))
-            .attr("y1", 0)
-            .attr("y2", height)
-            .attr("stroke", "var(--text-muted)")
-            .attr("stroke-dasharray", "4")
-            .attr("opacity", 0.5);
-
-        svg.append("text")
-            .attr("x", x(new Date()) + 5)
-            .attr("y", 10)
-            .text("Today")
-            .attr("font-size", "10px")
-            .attr("fill", "var(--text-muted)");
-    }
+    _renderChart() {}
 };

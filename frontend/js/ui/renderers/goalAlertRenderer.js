@@ -86,7 +86,7 @@ export const GoalAlertRenderer = {
         if (daysToGoal <= 0) {
             this._alerts.push({
                 type: 'warning',
-                icon: '⏰',
+                icon: 'DUE',
                 title: 'Goal Deadline Passed',
                 message: `Your goal deadline was ${Utils.formatDateShort(goalDate)}. Consider updating your goal.`,
                 priority: 1
@@ -94,17 +94,17 @@ export const GoalAlertRenderer = {
         } else if (daysToGoal <= 7) {
             this._alerts.push({
                 type: 'info',
-                icon: '📅',
+                icon: '7D',
                 title: 'Goal Deadline Approaching',
-                message: `Only ${daysToGoal} days left to reach your goal!`,
+                message: `Only ${daysToGoal} days left to reach your goal.`,
                 priority: 2
             });
         } else if (daysToGoal <= 14) {
             this._alerts.push({
                 type: 'info',
-                icon: '📆',
+                icon: '14D',
                 title: '2 Weeks Until Deadline',
-                message: `${daysToGoal} days remaining. Time for a final push!`,
+                message: `${daysToGoal} days remaining.`,
                 priority: 4
             });
         }
@@ -129,7 +129,7 @@ export const GoalAlertRenderer = {
             const deficit = Math.abs(goal.weight - projectedFinalWeight).toFixed(1);
             this._alerts.push({
                 type: 'warning',
-                icon: '📉',
+                icon: 'PACE',
                 title: 'Off Track',
                 message: `At current rate, you'll miss your goal by ${deficit} kg. Required: ${requiredRate.toFixed(2)} kg/week.`,
                 priority: 2
@@ -137,9 +137,9 @@ export const GoalAlertRenderer = {
         } else {
             this._alerts.push({
                 type: 'success',
-                icon: '✅',
+                icon: 'OK',
                 title: 'On Track',
-                message: `Great progress! You're projected to reach your goal.`,
+                message: `Projected to reach your target weight within schedule.`,
                 priority: 5
             });
         }
@@ -157,7 +157,7 @@ export const GoalAlertRenderer = {
             const goalDirection = isGaining ? 'gain' : 'lose';
             this._alerts.push({
                 type: 'error',
-                icon: '⚠️',
+                icon: 'DIR',
                 title: 'Wrong Direction',
                 message: `You're ${direction} weight but need to ${goalDirection}. Current rate: ${currentRate.toFixed(2)} kg/week.`,
                 priority: 1
@@ -169,7 +169,7 @@ export const GoalAlertRenderer = {
             const rateType = Math.abs(currentRate) > 1.5 ? 'dangerously' : 'quite';
             this._alerts.push({
                 type: 'warning',
-                icon: '🏃',
+                icon: 'RATE',
                 title: 'Rapid Change',
                 message: `Your weight is changing ${rateType} fast (${currentRate.toFixed(2)} kg/week). Consider moderating.`,
                 priority: 3
@@ -185,17 +185,17 @@ export const GoalAlertRenderer = {
 
         // Check milestone achievements
         const milestones = [
-            { threshold: 0.25, message: '25% of the way to your goal!' },
-            { threshold: 0.50, message: 'Halfway to your goal! 🎉' },
-            { threshold: 0.75, message: '75% complete! Almost there!' },
-            { threshold: 0.90, message: 'Just 10% left! Final stretch!' },
+            { threshold: 0.25, message: '25% of the way to your goal.' },
+            { threshold: 0.50, message: 'Halfway to your goal.' },
+            { threshold: 0.75, message: '75% complete.' },
+            { threshold: 0.90, message: '90% complete.' },
         ];
 
         for (const milestone of milestones) {
             if (progress >= milestone.threshold && progress < milestone.threshold + 0.05) {
                 this._alerts.push({
                     type: 'success',
-                    icon: '🏆',
+                    icon: 'MILESTONE',
                     title: 'Milestone Reached',
                     message: milestone.message,
                     priority: 3
@@ -210,9 +210,9 @@ export const GoalAlertRenderer = {
         if (Math.abs(currentWeight - goalWeight) <= tolerance) {
             this._alerts.push({
                 type: 'success',
-                icon: '🎯',
-                title: 'Goal Achieved!',
-                message: `Congratulations! You've reached your goal weight of ${goalWeight} kg!`,
+                icon: 'HIT',
+                title: 'Goal Achieved',
+                message: `Reached target weight of ${goalWeight} kg.`,
                 priority: 0
             });
         }
@@ -296,7 +296,7 @@ export const GoalAlertRenderer = {
         if (currentRate != null && requiredRate != null) {
             const isGaining = weightToGoal > 0;
             const onTrack = isGaining ? currentRate >= requiredRate * 0.85 : currentRate <= requiredRate * 0.85;
-            verdict = onTrack ? '✅ On track' : '⚠️ Off track';
+            verdict = onTrack ? 'On track' : 'Off track';
             verdictClass = onTrack ? 'on-track' : 'off-track';
         }
 
@@ -305,7 +305,7 @@ export const GoalAlertRenderer = {
 
         panel.innerHTML = `
           <div class="goal-projection-header">
-            <span class="goal-projection-title">🎯 Goal Forecast</span>
+            <span class="goal-projection-title">Goal Forecast</span>
             <span class="goal-projection-verdict ${verdictClass}">${verdict}</span>
           </div>
           <div class="goal-projection-stats">
@@ -338,14 +338,14 @@ export const GoalAlertRenderer = {
         if (drift == null || Math.abs(drift) < 150) return;
 
         const direction = drift > 0 ? 'increased' : 'decreased';
-        const emoji = drift > 0 ? '🔥' : '🧊';
+        const badge = drift > 0 ? 'TDEE+' : 'TDEE-';
         const implication = drift > 0
-            ? 'Your metabolism may be speeding up — consider increasing your calorie target to stay on pace.'
-            : 'Your metabolism may be adapting (slowing down) — you may need to reduce your intake or take a diet break.';
+            ? 'Your expenditure increased — consider increasing your calorie target to stay on pace.'
+            : 'Your expenditure decreased — consider adjusting your target or scheduling a maintenance break.';
 
         this._alerts.push({
             type: 'info',
-            icon: emoji,
+            icon: badge,
             title: `TDEE Shifted ${drift > 0 ? '+' : ''}${drift} kcal`,
             message: `Your estimated TDEE has ${direction} by ${Math.abs(drift)} kcal over the last 2 weeks vs. the past month. ${implication}`,
             priority: 3

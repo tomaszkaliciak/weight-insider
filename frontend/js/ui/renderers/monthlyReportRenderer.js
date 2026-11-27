@@ -263,13 +263,13 @@ export const MonthlyReportRenderer = {
 
         <div class="report-highlights">
           <div class="highlight-card best">
-            <span class="highlight-icon">🏆</span>
+            <span class="highlight-icon">TOP</span>
             <span class="highlight-label">Best Month</span>
             <span class="highlight-value">${report.bestMonth ? `${report.bestMonth.monthName} ${report.bestMonth.year}` : 'N/A'}</span>
             <span class="highlight-detail">${formatPct(report.bestMonth?.consistency)} consistency</span>
           </div>
           <div class="highlight-card overall">
-            <span class="highlight-icon">📊</span>
+            <span class="highlight-icon">NET</span>
             <span class="highlight-label">Total Progress</span>
             <span class="highlight-value">${formatChange(report.overall.totalChange)}</span>
             <span class="highlight-detail">${report.overall.totalMonths} months tracked</span>

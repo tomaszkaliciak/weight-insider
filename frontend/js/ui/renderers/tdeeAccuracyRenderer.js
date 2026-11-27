@@ -125,19 +125,19 @@ export const TdeeAccuracyRenderer = {
       <div class="tdee-dashboard">
         <div class="tdee-main-stats">
           <div class="tdee-stat-card">
-            <div class="stat-icon">🍽️</div>
+            <div class="stat-icon">IN</div>
             <div class="stat-label">Avg Logged</div>
             <div class="stat-value">${analysis.avgLoggedCalories}</div>
             <div class="stat-unit">kcal/day</div>
           </div>
           <div class="tdee-stat-card">
-            <div class="stat-icon">⌚</div>
+            <div class="stat-icon">DEV</div>
             <div class="stat-label">Health Connect</div>
             <div class="stat-value">${analysis.avgHealthConnectTdee}</div>
             <div class="stat-unit">kcal/day</div>
           </div>
           <div class="tdee-stat-card highlight">
-            <div class="stat-icon">🎯</div>
+            <div class="stat-icon">TRUE</div>
             <div class="stat-label">True TDEE</div>
             <div class="stat-value">${analysis.trueTdee}</div>
             <div class="stat-unit">from weight change</div>
@@ -149,13 +149,13 @@ export const TdeeAccuracyRenderer = {
             <div class="analysis-title">Daily Balance</div>
             <div class="analysis-value">${analysis.avgDailyDiff > 0 ? '+' : ''}${analysis.avgDailyDiff} kcal</div>
             <div class="analysis-desc">
-              ${analysis.isDeficit ? '📉 In a calorie deficit' :
-        analysis.isSurplus ? '📈 In a calorie surplus' : '⚖️ Near maintenance'}
+              ${analysis.isDeficit ? 'In a calorie deficit' :
+        analysis.isSurplus ? 'In a calorie surplus' : 'Near maintenance'}
             </div>
           </div>
           <div class="analysis-card ${tdeeAccuracyClass}">
             <div class="analysis-title">Device Accuracy
-              <span class="info-tooltip" title="Accuracy measures how closely your device's calorie estimates match your actual weight changes. Higher % means the device is more reliable for planning.">ⓘ</span>
+              <span class="info-tooltip" title="Accuracy measures how closely your device's calorie estimates match your actual weight changes. Higher % means the device is more reliable for planning.">?</span>
             </div>
             <div class="analysis-value">${analysis.tdeeAccuracy?.toFixed(0) || 'N/A'}%</div>
             <div class="analysis-desc">
@@ -178,8 +178,7 @@ export const TdeeAccuracyRenderer = {
         </div>
 
         <div class="tdee-tip">
-          💡 <strong>Tip:</strong> Your "True TDEE" is calculated from actual weight results and is more accurate than device estimates. 
-          Use ${analysis.trueTdee} kcal as your maintenance baseline.
+          <strong>Note:</strong> Adaptive TDEE (${analysis.trueTdee} kcal) is derived from observed weight trend and logged intake rather than wearable estimates.
         </div>
       </div>
     `;

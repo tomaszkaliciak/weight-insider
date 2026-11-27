@@ -185,7 +185,7 @@ Formula: Daily Intake - Daily TDEE">
     Utils.renderEmptyState(this._container, {
       title: "Insufficient data",
       detail: "Need both TDEE and calorie intake data to calculate energy balance.",
-      icon: "⚡",
+      icon: "--",
     });
   }
 };

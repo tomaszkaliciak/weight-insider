@@ -24,6 +24,8 @@ export const DEFAULT_SETTINGS = {
   dietPhase: "maintenance",  // 'maintenance' | 'cut' | 'bulk'
   proteinPerKg: 2.0,          // grams per kg of body weight
   dietStyle: "balanced",     // 'balanced' | 'low_carb' | 'low_fat' | 'athletic'
+  dayType: "normal",         // 'normal' | 'training' | 'rest'
+  corridorKg: 0.75,          // tolerance band half-width in kg
 };
 
 function sanitize(raw) {
@@ -41,6 +43,8 @@ function sanitize(raw) {
   if (!["maintenance", "cut", "bulk"].includes(out.dietPhase)) out.dietPhase = DEFAULT_SETTINGS.dietPhase;
   out.proteinPerKg = clampNum(out.proteinPerKg, 1.2, 3.5, DEFAULT_SETTINGS.proteinPerKg);
   if (!["balanced", "low_carb", "low_fat", "athletic"].includes(out.dietStyle)) out.dietStyle = DEFAULT_SETTINGS.dietStyle;
+  if (!["normal", "training", "rest"].includes(out.dayType)) out.dayType = DEFAULT_SETTINGS.dayType;
+  out.corridorKg = clampNum(out.corridorKg, 0.2, 3.0, DEFAULT_SETTINGS.corridorKg);
   return out;
 }
 

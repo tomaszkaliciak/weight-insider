@@ -30,8 +30,12 @@ export const WeeklyCheckinService = {
     const tdee = stats.avgTDEE_Adaptive || stats.avgTDEE_WgtChange || stats.avgExpenditureGFit || 2800;
     const currentRate = stats.regressionSlopeWeekly ?? stats.currentWeeklyRate ?? 0.0;
 
-    // Recent 7 days analysis
-    const last7Days = processedData.slice(-7);
+    // Recent 7 completed days analysis (exclude partial today when prior days exist)
+    const todayStr = Utils.formatDate(new Date());
+    const completedDays = processedData.filter((d) => d.dateString !== todayStr);
+    const analysisPool = completedDays.length >= 3 ? completedDays : processedData;
+    const excludedPartialToday = analysisPool.length !== processedData.length;
+    const last7Days = analysisPool.slice(-7);
     const loggedDaysCount = last7Days.filter((d) => d.calorieIntake != null && d.calorieIntake > 0).length;
     const totalIntake = last7Days.reduce((sum, d) => sum + (d.calorieIntake || 0), 0);
     const avgIntake = loggedDaysCount > 0 ? Math.round(totalIntake / loggedDaysCount) : tdee;
@@ -141,6 +145,7 @@ export const WeeklyCheckinService = {
       tdee: Math.round(tdee),
       avgIntake,
       loggedDaysCount,
+      excludedPartialToday,
       status,
       adjustmentKcal,
       actionTitle,

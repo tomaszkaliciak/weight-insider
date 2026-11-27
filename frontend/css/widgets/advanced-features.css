@@ -1566,15 +1566,15 @@ body.dark-theme .glass-box {
 /* --- WIDGET SYSTEM --- */
 .bento-widget {
     background: var(--bg-card);
-    border-radius: var(--radius-lg, 16px);
+    border-radius: 10px;
     border: 1px solid var(--border-color);
     box-shadow: none;
-    padding: 18px 18px 16px;
+    padding: 16px 16px 14px;
     display: flex;
     flex-direction: column;
     position: relative;
     overflow: hidden;
-    transition: border-color 0.18s ease, background-color 0.18s ease;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .bento-widget.tier-primary {
@@ -1596,39 +1596,8 @@ body.motion-reduced .bento-widget:hover {
     transform: none;
 }
 
-/* T3 — animated spotlight border on focused widget */
-@property --spotlight-angle {
-    syntax: "<angle>";
-    initial-value: 0deg;
-    inherits: false;
-}
-
-@keyframes spotlight-rotate {
-    to { --spotlight-angle: 360deg; }
-}
-
-.bento-widget.widget-spotlight::before {
-    content: "";
-    position: absolute;
-    inset: -1px;
-    border-radius: inherit;
-    padding: 1px;
-    background: var(--spotlight-gradient);
-    -webkit-mask:
-        linear-gradient(#fff 0 0) content-box,
-        linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-            mask:
-        linear-gradient(#fff 0 0) content-box,
-        linear-gradient(#fff 0 0);
-            mask-composite: exclude;
-    animation: spotlight-rotate 6s linear infinite;
-    pointer-events: none;
-    z-index: 1;
-}
-
-body.motion-reduced .bento-widget.widget-spotlight::before {
-    animation: none;
+.bento-widget.widget-spotlight {
+    border-color: var(--primary-color);
 }
 
 .bento-widget::before {

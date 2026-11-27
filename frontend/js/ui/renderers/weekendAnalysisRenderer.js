@@ -113,7 +113,7 @@ export const WeekendAnalysisRenderer = {
     this._container.innerHTML = `
       <div class="weekend-analysis-grid">
         <div class="analysis-column">
-          <h4 class="column-title">📅 Weekdays (Mon-Fri)</h4>
+          <h4 class="column-title">Weekdays (Mon–Fri)</h4>
           <div class="stat-row">
             <span class="stat-label">Average Intake</span>
             <span class="stat-value">${formatVal(analysis.weekday.avgCalories, 0, ' kcal')}</span>
@@ -129,7 +129,7 @@ export const WeekendAnalysisRenderer = {
         </div>
         
         <div class="analysis-column">
-          <h4 class="column-title">🎉 Weekends (Sat-Sun)</h4>
+          <h4 class="column-title">Weekends (Sat–Sun)</h4>
           <div class="stat-row">
             <span class="stat-label">Average Intake</span>
             <span class="stat-value">${formatVal(analysis.weekend.avgCalories, 0, ' kcal')}</span>
@@ -151,17 +151,17 @@ export const WeekendAnalysisRenderer = {
           <div class="summary-value">${formatDiff(analysis.calorieDiff, 0, ' kcal / day')}</div>
           <div class="summary-note">
             ${analysis.calorieDiff > 200
-        ? `⚠️ Higher weekend intake slows progress by ~${weekendDamage} kg / week.`
+        ? `Higher weekend intake slows progress by ~${weekendDamage} kg / week.`
         : analysis.calorieDiff < -100
-          ? '✅ Exceptional discipline! You stay tighter on weekends.'
-          : '👍 Consistent intake maintained throughout the entire week.'
+          ? 'Tighter adherence on weekends than weekdays.'
+          : 'Consistent intake maintained throughout the week.'
       }
           </div>
         </div>
         
         ${analysis.calorieDiff > 300 ? `
           <div class="suggestion-box">
-            <strong>💡 Optimization Tip:</strong> Since your weekend intake is significantly higher, consider creating a ${Math.round(analysis.calorieDiff * 2 / 5)} kcal "buffer" on weekdays. This keeps your weekly average on track while allowing for more flexibility.
+            <strong>Buffer Option:</strong> Creating a ${Math.round(analysis.calorieDiff * 2 / 5)} kcal weekday buffer keeps the weekly average on target with more weekend flexibility.
           </div>
         ` : ''}
       </div>

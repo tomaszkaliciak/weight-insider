@@ -276,52 +276,104 @@ export const FocusChartUpdater = {
       ui.goalConfidenceBand.attr('d', '');
     }
 
-    // --- Maintenance Tolerance Corridor Band ---
-    // If active strategy is maintenance or has a corridor, draw the tolerance band across visible x-domain
+    // --- Planned & Maintenance Tolerance Corridor Band ---
+    // Draws ±corridor around targetWeight (maintenance) or along the planned cut/bulk trajectory.
     try {
       const strategy = StrategyService.getStrategy();
+      const corridorWidth = strategy?.corridor > 0 ? strategy.corridor : 0;
       const isMaintenance = strategy?.phase === 'maintenance';
-      const hasCorridor = isMaintenance && strategy?.corridor > 0 && strategy?.targetWeight != null;
+      const xDomain = currentXScale.domain();
+      const validDomain =
+        xDomain && xDomain.length === 2 && xDomain[0] instanceof Date && xDomain[1] instanceof Date;
 
-      if (hasCorridor && ui.corridorBand && !ui.corridorBand.empty()) {
-        const xDomain = currentXScale.domain();
-        if (xDomain && xDomain.length === 2 && xDomain[0] instanceof Date && xDomain[1] instanceof Date) {
-          const lowerW = strategy.targetWeight - strategy.corridor;
-          const upperW = strategy.targetWeight + strategy.corridor;
-
-          const corridorPoints = [
-            { date: xDomain[0], lower: lowerW, upper: upperW, mid: strategy.targetWeight },
-            { date: xDomain[1], lower: lowerW, upper: upperW, mid: strategy.targetWeight },
+      let corridorPoints = [];
+      if (corridorWidth > 0 && validDomain) {
+        if (isMaintenance && strategy?.targetWeight != null) {
+          corridorPoints = [
+            {
+              date: xDomain[0],
+              lower: strategy.targetWeight - corridorWidth,
+              upper: strategy.targetWeight + corridorWidth,
+            },
+            {
+              date: xDomain[1],
+              lower: strategy.targetWeight - corridorWidth,
+              upper: strategy.targetWeight + corridorWidth,
+            },
           ];
-
-          const corridorAreaGen = d3.area()
-            .x(d => currentXScale(d.date))
-            .y0(d => currentYScale(d.lower))
-            .y1(d => currentYScale(d.upper))
-            .defined(d => isFinite(currentXScale(d.date)) && isFinite(currentYScale(d.lower)) && isFinite(currentYScale(d.upper)));
-
-          const corridorLineGen = (yVal) => d3.line()
-            .x(d => currentXScale(d.date))
-            .y(() => currentYScale(yVal))
-            .defined(d => isFinite(currentXScale(d.date)) && isFinite(currentYScale(yVal)));
-
-          const bandPath = corridorAreaGen(corridorPoints);
-          const upperPath = corridorLineGen(upperW)(corridorPoints);
-          const lowerPath = corridorLineGen(lowerW)(corridorPoints);
-
-          if (dur > 0 && !options.isInteractive) {
-            ui.corridorBand.transition().duration(dur).attr('d', bandPath);
-            ui.corridorUpperLine?.transition().duration(dur).attr('d', upperPath);
-            ui.corridorLowerLine?.transition().duration(dur).attr('d', lowerPath);
-          } else {
-            ui.corridorBand.attr('d', bandPath);
-            ui.corridorUpperLine?.attr('d', upperPath);
-            ui.corridorLowerLine?.attr('d', lowerPath);
+        } else if (strategy?.phase === 'cut' || strategy?.phase === 'bulk') {
+          let trajStart = null;
+          let trajEnd = null;
+          if (goalLineData && goalLineData.length >= 2) {
+            trajStart = goalLineData[0];
+            trajEnd = goalLineData[goalLineData.length - 1];
+          } else if (strategy.targetWeight != null && strategy.targetRate !== 0) {
+            const progress = StrategyService.computeProgress(strategy);
+            const startDate = strategy.startDate
+              ? new Date(strategy.startDate + 'T00:00:00')
+              : null;
+            const endDate = progress.projectedFinishDate
+              ? new Date(progress.projectedFinishDate + 'T00:00:00')
+              : null;
+            if (
+              startDate &&
+              !isNaN(startDate.getTime()) &&
+              endDate &&
+              !isNaN(endDate.getTime()) &&
+              strategy.startWeight != null
+            ) {
+              trajStart = { date: startDate, weight: strategy.startWeight };
+              trajEnd = { date: endDate, weight: strategy.targetWeight };
+            }
           }
+
+          if (
+            trajStart?.date instanceof Date &&
+            trajEnd?.date instanceof Date &&
+            trajStart.weight != null &&
+            trajEnd.weight != null &&
+            trajEnd.date > trajStart.date
+          ) {
+            corridorPoints = [
+              {
+                date: trajStart.date,
+                lower: trajStart.weight - corridorWidth,
+                upper: trajStart.weight + corridorWidth,
+              },
+              {
+                date: trajEnd.date,
+                lower: trajEnd.weight - corridorWidth,
+                upper: trajEnd.weight + corridorWidth,
+              },
+            ];
+          }
+        }
+      }
+
+      if (corridorPoints.length >= 2 && ui.corridorBand && !ui.corridorBand.empty()) {
+        const corridorAreaGen = d3.area()
+          .x(d => currentXScale(d.date))
+          .y0(d => currentYScale(d.lower))
+          .y1(d => currentYScale(d.upper))
+          .defined(d => isFinite(currentXScale(d.date)) && isFinite(currentYScale(d.lower)) && isFinite(currentYScale(d.upper)));
+
+        const corridorBoundLine = (key) => d3.line()
+          .x(d => currentXScale(d.date))
+          .y(d => currentYScale(d[key]))
+          .defined(d => isFinite(currentXScale(d.date)) && isFinite(currentYScale(d[key])));
+
+        const bandPath = corridorAreaGen(corridorPoints);
+        const upperPath = corridorBoundLine('upper')(corridorPoints);
+        const lowerPath = corridorBoundLine('lower')(corridorPoints);
+
+        if (dur > 0 && !options.isInteractive) {
+          ui.corridorBand.transition().duration(dur).attr('d', bandPath);
+          ui.corridorUpperLine?.transition().duration(dur).attr('d', upperPath);
+          ui.corridorLowerLine?.transition().duration(dur).attr('d', lowerPath);
         } else {
-          ui.corridorBand.attr('d', '');
-          ui.corridorUpperLine?.attr('d', '');
-          ui.corridorLowerLine?.attr('d', '');
+          ui.corridorBand.attr('d', bandPath);
+          ui.corridorUpperLine?.attr('d', upperPath);
+          ui.corridorLowerLine?.attr('d', lowerPath);
         }
       } else {
         ui.corridorBand?.attr('d', '');
@@ -1077,7 +1129,7 @@ export const FocusChartUpdater = {
       goal?.weight != null &&
       isFinite(parseFloat(goal.weight));
     const markerData = showMarker ? [goalAchievedDate] : [];
-    const markerSymbol = "🚩";
+    const markerSymbol = "Goal";
     const goalWeightForMarker = goal?.weight != null ? parseFloat(goal.weight) : null;
 
     if (ui.goalAchievedGroup && !ui.goalAchievedGroup.empty()) {

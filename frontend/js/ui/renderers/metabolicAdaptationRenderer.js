@@ -186,51 +186,51 @@ export const MetabolicAdaptationRenderer = {
         if (phase === 'maintenance') {
             if (Math.abs(diffFromBaseline) <= 100) {
                 statusColor = 'var(--success-color, #10b981)';
-                statusIcon = '⚖️';
+                statusIcon = 'EQ';
                 statusTitle = 'Optimal Maintenance Flux';
                 statusDetail = `Your daily expenditure is holding steady at <strong>${currentTDEE.toLocaleString()} kcal/day</strong> (±${Math.abs(diffFromBaseline)} kcal vs baseline). Your maintenance corridor is well calibrated.`;
             } else if (diffFromBaseline > 100) {
                 statusColor = 'var(--info-color, #3b82f6)';
-                statusIcon = '🔥';
+                statusIcon = 'UP';
                 statusTitle = `Elevated Energy Flux (+${diffFromBaseline} kcal)`;
                 statusDetail = `Your expenditure is running higher than baseline. Your metabolic capacity has expanded by <strong>+${diffFromBaseline} kcal/day</strong>.`;
             } else {
                 statusColor = 'var(--warning-color, #f59e0b)';
-                statusIcon = '📉';
+                statusIcon = 'LOW';
                 statusTitle = `Slight Flux Dip (${diffFromBaseline} kcal)`;
                 statusDetail = `Your expenditure has dipped slightly below baseline. Keep spontaneous movement (NEAT) and daily step counts consistent.`;
             }
         } else if (phase === 'cut') {
             if (adaptiveDrop > 150) {
                 statusColor = 'var(--danger-color, #ef4444)';
-                statusIcon = '⚠️';
+                statusIcon = 'WARN';
                 statusTitle = 'High NEAT Downregulation';
                 statusDetail = `Your metabolism has slowed by <strong>-${adaptiveDrop} kcal/day</strong> (${adaptationPct}% drop) beyond what is expected from tissue mass loss alone.`;
-                recommendationTip = `<strong>💡 Coach Tip:</strong> Consider a 1–2 week "diet break" at maintenance calories (~${currentTDEE.toLocaleString()} kcal) to restore NEAT, leptin, and training intensity.`;
+                recommendationTip = `<strong>Recommendation:</strong> Consider a 1–2 week diet break at maintenance calories (~${currentTDEE.toLocaleString()} kcal) to restore NEAT and training output.`;
             } else if (adaptiveDrop > 60) {
                 statusColor = 'var(--warning-color, #f59e0b)';
-                statusIcon = '🔶';
+                statusIcon = 'MILD';
                 statusTitle = 'Mild Adaptation';
                 statusDetail = `Your metabolism has adapted by <strong>-${adaptiveDrop} kcal/day</strong>. This is a normal physiological conservation response to a calorie deficit.`;
-                recommendationTip = `<strong>💡 Coach Tip:</strong> Keep daily step counts intentional to prevent subconscious movement reduction.`;
+                recommendationTip = `<strong>Recommendation:</strong> Keep daily step counts intentional to limit subconscious movement drop.`;
             } else {
                 statusColor = 'var(--success-color, #10b981)';
-                statusIcon = '✅';
+                statusIcon = 'OK';
                 statusTitle = 'Metabolism Robust';
                 statusDetail = `Minimal metabolic slowdown detected (adaptive drop: <strong>${Math.max(0, adaptiveDrop)} kcal</strong>). Your current deficit is well-tolerated.`;
             }
         } else { // bulk
             if (diffFromBaseline >= 50) {
                 statusColor = 'var(--info-color, #3b82f6)';
-                statusIcon = '🔥';
+                statusIcon = 'SURGE';
                 statusTitle = 'Adaptive Thermogenesis Surge';
                 statusDetail = `Your body is burning surplus energy through spontaneous physical activity (NEAT surge: <strong>+${diffFromBaseline} kcal/day</strong>).`;
-                recommendationTip = `<strong>💡 Coach Tip:</strong> High energy flux detected. You may need an extra 100–150 kcal to hit target muscle gain velocity.`;
+                recommendationTip = `<strong>Recommendation:</strong> High energy flux detected. You may need an extra 100–150 kcal to hit target gain velocity.`;
             } else {
                 statusColor = 'var(--success-color, #10b981)';
-                statusIcon = '📈';
+                statusIcon = 'OK';
                 statusTitle = 'Steady Bulking Flux';
-                statusDetail = `Expenditure is tracking within expected boundaries for controlled mass accretion.`;
+                statusDetail = `Expenditure is tracking within expected boundaries for controlled mass gain.`;
             }
         }
 

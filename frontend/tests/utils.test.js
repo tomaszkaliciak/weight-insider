@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Utils } from '../js/core/utils.js';
 
 describe('Utils', () => {
@@ -94,6 +94,43 @@ describe('Utils', () => {
             clone.date.setFullYear(2025);
             expect(original.date.getFullYear()).toBe(2024);
             expect(clone.date.getFullYear()).toBe(2025);
+        });
+    });
+
+    describe('debounce', () => {
+        beforeEach(() => {
+            vi.useFakeTimers();
+        });
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it('does not invoke until the wait elapses', () => {
+            const fn = vi.fn();
+            const debounced = Utils.debounce(fn, 400);
+            debounced();
+            expect(fn).not.toHaveBeenCalled();
+            vi.advanceTimersByTime(399);
+            expect(fn).not.toHaveBeenCalled();
+            vi.advanceTimersByTime(1);
+            expect(fn).toHaveBeenCalledTimes(1);
+        });
+
+        it('flush invokes a pending call immediately', () => {
+            const fn = vi.fn();
+            const debounced = Utils.debounce(fn, 400);
+            debounced('apply');
+            expect(fn).not.toHaveBeenCalled();
+            debounced.flush();
+            expect(fn).toHaveBeenCalledTimes(1);
+            expect(fn).toHaveBeenCalledWith('apply');
+        });
+
+        it('flush is a no-op when nothing is pending', () => {
+            const fn = vi.fn();
+            const debounced = Utils.debounce(fn, 400);
+            debounced.flush();
+            expect(fn).not.toHaveBeenCalled();
         });
     });
 });

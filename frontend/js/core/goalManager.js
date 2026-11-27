@@ -40,10 +40,12 @@ export const GoalManager = {
     return `${goal.weight.toFixed(1)}|${dateStr}|${rateStr}`;
   },
   _syncFormInputs(goal) {
+    if (typeof document === "undefined") return;
     const normalized = this._normalizeGoal(goal);
     const goalWeightInput = document.getElementById("goalWeight");
     const goalDateInput = document.getElementById("goalDate");
     const goalTargetRateInput = document.getElementById("goalTargetRate");
+    const goalDeficitInput = document.getElementById("goalDeficitInput");
 
     if (goalWeightInput) {
       goalWeightInput.value =
@@ -58,6 +60,12 @@ export const GoalManager = {
     if (goalTargetRateInput) {
       goalTargetRateInput.value =
         normalized.targetRate != null ? normalized.targetRate.toFixed(2) : "";
+    }
+    if (goalDeficitInput) {
+      goalDeficitInput.value =
+        normalized.targetRate != null
+          ? String(Math.round((normalized.targetRate / 7) * CONFIG.KCALS_PER_KG))
+          : "";
     }
 
     // FEATURE 5: Auto-calculate targetRate when goal weight + date are both filled
@@ -330,21 +338,78 @@ export const GoalManager = {
    * goal weight or date, until they explicitly set a rate.
    */
   _setupAutoRateListeners() {
+    if (typeof document === "undefined") return;
     const weightInput = document.getElementById("goalWeight");
     const dateInput = document.getElementById("goalDate");
     const rateInput = document.getElementById("goalTargetRate");
+    const deficitInput = document.getElementById("goalDeficitInput");
     if (!weightInput || !dateInput || !rateInput) return;
 
-    const recalc = () => this._autoRecalcRate(weightInput, dateInput, rateInput);
+    const getRefWeight = () => {
+      const displayStats = Selectors.selectDisplayStats(StateManager.getState()) || {};
+      return displayStats.currentSma ?? displayStats.currentWeight ?? null;
+    };
 
-    weightInput.addEventListener("input", recalc);
-    dateInput.addEventListener("input", recalc);
+    const setDateFromRate = (targetWeight, rate) => {
+      const refWeight = getRefWeight();
+      if (refWeight == null || !Number.isFinite(targetWeight) || !Number.isFinite(rate) || Math.abs(rate) < 0.01) return;
+      const diff = targetWeight - refWeight;
+      if (Math.sign(diff) !== Math.sign(rate) || Math.abs(diff) < 0.05) return;
+      const days = Math.max(1, Math.round((Math.abs(diff) / Math.abs(rate)) * 7));
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      dateInput.value = dateInput.type === "date" ? Utils.formatDate(d) : Utils.formatDateDMY(d);
+    };
 
-    // When user manually edits the rate, stop auto-updating
-    rateInput.addEventListener("input", () => {
-      if (rateInput.value.trim() !== "") {
-        rateInput.title = "";
+    const recalcFromDate = () => {
+      const targetWeight = weightInput.value ? parseFloat(weightInput.value) : null;
+      const targetDate = Utils.parseDateInput(dateInput.value?.trim() || "");
+      const refWeight = getRefWeight();
+      if (refWeight == null || targetWeight == null || !(targetDate instanceof Date) || isNaN(targetDate)) return;
+      const days = (targetDate - new Date()) / 86400000;
+      if (days <= 0) return;
+      const rate = (targetWeight - refWeight) / (days / 7);
+      if (Math.abs(rate) < 5) {
+        rateInput.value = rate.toFixed(2);
+        if (deficitInput) {
+          deficitInput.value = String(Math.round((rate / 7) * CONFIG.KCALS_PER_KG));
+        }
+      }
+    };
+
+    dateInput.addEventListener("input", recalcFromDate);
+    weightInput.addEventListener("input", () => {
+      const r = parseFloat(rateInput.value);
+      const w = parseFloat(weightInput.value);
+      if (Number.isFinite(r) && Math.abs(r) >= 0.05 && Number.isFinite(w)) {
+        setDateFromRate(w, r);
+      } else {
+        this._autoRecalcRate(weightInput, dateInput, rateInput);
       }
     });
+
+    rateInput.addEventListener("input", () => {
+      rateInput.title = "";
+      const r = parseFloat(rateInput.value);
+      if (Number.isFinite(r)) {
+        if (deficitInput) {
+          deficitInput.value = String(Math.round((r / 7) * CONFIG.KCALS_PER_KG));
+        }
+        const w = parseFloat(weightInput.value);
+        if (Number.isFinite(w)) setDateFromRate(w, r);
+      }
+    });
+
+    if (deficitInput) {
+      deficitInput.addEventListener("input", () => {
+        const kcal = parseFloat(deficitInput.value);
+        if (Number.isFinite(kcal)) {
+          const r = Math.round(((kcal / CONFIG.KCALS_PER_KG) * 7) * 100) / 100;
+          rateInput.value = r.toFixed(2);
+          const w = parseFloat(weightInput.value);
+          if (Number.isFinite(w)) setDateFromRate(w, r);
+        }
+      });
+    }
   },
 };

@@ -5,12 +5,76 @@
 import { StateManager } from './stateManager.js';
 import { SettingsService } from './settingsService.js';
 import { AdaptiveMacroCoach } from './adaptiveMacroCoach.js';
+import { GoalManager } from './goalManager.js';
+import { CONFIG } from '../config.js';
 import { Utils } from './utils.js';
 import * as Selectors from './selectors.js';
 
 const STRATEGY_STORAGE_KEY = 'weightInsiderStrategyV1';
+const KCALS_PER_KG = CONFIG.KCALS_PER_KG || 7700;
+
+function finiteOr(value, fallback) {
+  const n = typeof value === 'number' ? value : parseFloat(value);
+  return Number.isFinite(n) ? n : fallback;
+}
 
 export const StrategyService = {
+  /** Convert weekly rate (kg/wk) to daily calorie delta (kcal/day). */
+  dailyDeltaFromRate(rateKgWeek) {
+    if (!Number.isFinite(rateKgWeek)) return 0;
+    return Math.round((rateKgWeek / 7) * KCALS_PER_KG);
+  },
+
+  /** Convert daily calorie delta (kcal/day) to weekly rate (kg/wk). */
+  rateFromDailyDelta(dailyDeltaKcal) {
+    if (!Number.isFinite(dailyDeltaKcal)) return 0;
+    return Math.round((dailyDeltaKcal / KCALS_PER_KG) * 7 * 100) / 100;
+  },
+
+  /** Express weekly rate as % of current bodyweight per week. */
+  ratePctPerWeek(rateKgWeek, weightKg) {
+    if (!Number.isFinite(rateKgWeek) || !Number.isFinite(weightKg) || weightKg <= 0) return 0;
+    return Math.round((rateKgWeek / weightKg) * 10000) / 100;
+  },
+
+  /** Convert % bodyweight per week into kg/week. */
+  rateFromPctPerWeek(pctPerWeek, weightKg) {
+    if (!Number.isFinite(pctPerWeek) || !Number.isFinite(weightKg) || weightKg <= 0) return 0;
+    return Math.round(((pctPerWeek / 100) * weightKg) * 100) / 100;
+  },
+
+  /** Estimate days remaining & YYYY-MM-DD date from currentWeight, targetWeight and custom rate. */
+  projectTimeline(currentWeight, targetWeight, rateKgWeek, asOfDate = new Date()) {
+    if (!Number.isFinite(currentWeight) || !Number.isFinite(targetWeight) || !Number.isFinite(rateKgWeek) || Math.abs(rateKgWeek) < 0.01) {
+      return { daysRemaining: null, projectedFinishDate: null };
+    }
+    const diff = targetWeight - currentWeight;
+    if (Math.abs(diff) < 0.05) {
+      return { daysRemaining: 0, projectedFinishDate: Utils.formatDate(asOfDate) };
+    }
+    // Only project a finish date when rate moves toward targetWeight.
+    if (Math.sign(diff) !== Math.sign(rateKgWeek)) {
+      return { daysRemaining: null, projectedFinishDate: null };
+    }
+    const weeksLeft = Math.abs(diff) / Math.abs(rateKgWeek);
+    const daysRemaining = Math.max(1, Math.round(weeksLeft * 7));
+    const finishD = new Date(asOfDate);
+    finishD.setDate(finishD.getDate() + daysRemaining);
+    return { daysRemaining, projectedFinishDate: Utils.formatDate(finishD) };
+  },
+
+  /** Calculate weekly rate (kg/wk) required to reach targetWeight by targetDate. */
+  rateToReachTargetByDate({ currentWeight, targetWeight, targetDate, asOfDate = new Date() }) {
+    const parsedDate = targetDate instanceof Date ? targetDate : Utils.parseDateInput(String(targetDate || ''));
+    if (!Number.isFinite(currentWeight) || !Number.isFinite(targetWeight) || !(parsedDate instanceof Date) || isNaN(parsedDate.getTime())) {
+      return null;
+    }
+    const msPerDay = 1000 * 60 * 60 * 24;
+    const days = (parsedDate.getTime() - asOfDate.getTime()) / msPerDay;
+    if (days <= 0) return null;
+    return Math.round(((targetWeight - currentWeight) / (days / 7)) * 100) / 100;
+  },
+
   /**
    * Loads saved strategy or returns default maintenance strategy.
    * @returns {object} Active strategy object
@@ -19,6 +83,7 @@ export const StrategyService = {
     const state = StateManager.getState();
     const stats = Selectors.selectDisplayStats(state) || {};
     const settings = state.settings || {};
+    const goal = Selectors.selectGoal(state) || {};
     const currentWeight = stats.currentWeight || stats.currentSma || 70.9;
 
     let saved = null;
@@ -30,12 +95,20 @@ export const StrategyService = {
     }
 
     const phase = saved?.phase || settings.dietPhase || 'maintenance';
-    const targetWeight = saved?.targetWeight != null ? saved.targetWeight : (phase === 'maintenance' ? Math.round(currentWeight * 10) / 10 : 68.0);
-    const corridor = saved?.corridor != null ? saved.corridor : 0.75;
-    const targetRate = saved?.targetRate != null ? saved.targetRate : (phase === 'cut' ? -0.50 : phase === 'bulk' ? 0.25 : 0.0);
+    const defaultWeight = phase === 'maintenance' ? Math.round(currentWeight * 10) / 10 : 68.0;
+    const targetWeight = saved?.targetWeight != null
+      ? finiteOr(saved.targetWeight, defaultWeight)
+      : (goal.weight != null ? finiteOr(goal.weight, defaultWeight) : defaultWeight);
+    const corridor = saved?.corridor != null
+      ? finiteOr(saved.corridor, finiteOr(settings.corridorKg, 0.75))
+      : finiteOr(settings.corridorKg, 0.75);
+    const defaultRate = phase === 'cut' ? -0.50 : phase === 'bulk' ? 0.25 : 0.0;
+    const targetRate = saved?.targetRate != null
+      ? finiteOr(saved.targetRate, defaultRate)
+      : (phase === 'maintenance' ? 0.0 : finiteOr(goal.targetRate, defaultRate));
     const startDate = saved?.startDate || Utils.formatDate(new Date());
-    const startWeight = saved?.startWeight != null ? saved.startWeight : currentWeight;
-    const proteinPerKg = saved?.proteinPerKg != null ? saved.proteinPerKg : (settings.proteinPerKg || 2.0);
+    const startWeight = saved?.startWeight != null ? finiteOr(saved.startWeight, currentWeight) : currentWeight;
+    const proteinPerKg = saved?.proteinPerKg != null ? finiteOr(saved.proteinPerKg, finiteOr(settings.proteinPerKg, 2.0)) : finiteOr(settings.proteinPerKg, 2.0);
     const dietStyle = saved?.dietStyle || settings.dietStyle || 'balanced';
 
     return {
@@ -102,15 +175,13 @@ export const StrategyService = {
       progressPct = totalToLose > 0 ? Math.min(100, Math.max(0, Math.round((lostSoFar / totalToLose) * 100))) : 0;
 
       const remainingToLose = Math.max(0, currentWeight - strategy.targetWeight);
-      const rateAbs = Math.abs(strategy.targetRate) || 0.5;
-      const weeksLeft = remainingToLose / rateAbs;
-      daysRemaining = Math.round(weeksLeft * 7);
+      const rateAbs = Math.max(0.01, Math.abs(finiteOr(strategy.targetRate, -0.5)));
+      const effectiveRate = -rateAbs;
+      const timeline = this.projectTimeline(currentWeight, Math.min(currentWeight, strategy.targetWeight), effectiveRate);
+      daysRemaining = remainingToLose === 0 ? 0 : (timeline.daysRemaining ?? Math.round((remainingToLose / rateAbs) * 7));
+      projectedFinishDate = timeline.projectedFinishDate || Utils.formatDate(new Date());
 
-      const finishD = new Date();
-      finishD.setDate(finishD.getDate() + daysRemaining);
-      projectedFinishDate = Utils.formatDate(finishD);
-
-      dailyDeficitOrSurplus = Math.round((strategy.targetRate / 7) * 7700);
+      dailyDeficitOrSurplus = this.dailyDeltaFromRate(effectiveRate);
       dailyCalorieTarget = Math.max(1200, Math.round(tdee + dailyDeficitOrSurplus));
       statusText = `${progressPct}% complete • ${remainingToLose.toFixed(1)} kg left`;
     } else if (strategy.phase === 'bulk') {
@@ -119,17 +190,26 @@ export const StrategyService = {
       progressPct = totalToGain > 0 ? Math.min(100, Math.max(0, Math.round((gainedSoFar / totalToGain) * 100))) : 0;
 
       const remainingToGain = Math.max(0, strategy.targetWeight - currentWeight);
-      const rate = strategy.targetRate || 0.25;
-      const weeksLeft = remainingToGain / rate;
-      daysRemaining = Math.round(weeksLeft * 7);
+      const rate = Math.max(0.01, Math.abs(finiteOr(strategy.targetRate, 0.25)));
+      const timeline = this.projectTimeline(currentWeight, Math.max(currentWeight, strategy.targetWeight), rate);
+      daysRemaining = remainingToGain === 0 ? 0 : (timeline.daysRemaining ?? Math.round((remainingToGain / rate) * 7));
+      projectedFinishDate = timeline.projectedFinishDate || Utils.formatDate(new Date());
 
-      const finishD = new Date();
-      finishD.setDate(finishD.getDate() + daysRemaining);
-      projectedFinishDate = Utils.formatDate(finishD);
-
-      dailyDeficitOrSurplus = Math.round((strategy.targetRate / 7) * 7700);
+      dailyDeficitOrSurplus = this.dailyDeltaFromRate(rate);
       dailyCalorieTarget = Math.max(1200, Math.round(tdee + dailyDeficitOrSurplus));
       statusText = `${progressPct}% complete • ${remainingToGain.toFixed(1)} kg left`;
+    }
+
+    // Guardrail warning (non-blocking) for aggressive deficits or low floors
+    const pctPerWeek = this.ratePctPerWeek(
+      strategy.phase === 'cut' ? -Math.abs(finiteOr(strategy.targetRate, 0)) : finiteOr(strategy.targetRate, 0),
+      currentWeight,
+    );
+    let guardrailWarning = null;
+    if (strategy.phase === 'cut' && (pctPerWeek < -1.0 || dailyCalorieTarget <= 1350)) {
+      guardrailWarning = `Aggressive pace (${pctPerWeek.toFixed(2)}% BW/wk, ${dailyCalorieTarget.toLocaleString()} kcal/d). Watch recovery and protein.`;
+    } else if (strategy.phase === 'bulk' && pctPerWeek > 0.6) {
+      guardrailWarning = `Fast surplus (+${pctPerWeek.toFixed(2)}% BW/wk) increases fat gain ratio.`;
     }
 
     // Macro targets for strategy
@@ -151,6 +231,8 @@ export const StrategyService = {
       statusText,
       dailyCalorieTarget,
       dailyDeficitOrSurplus,
+      pctPerWeek,
+      guardrailWarning,
       projectedFinishDate,
       daysRemaining,
       macros: {
@@ -163,19 +245,29 @@ export const StrategyService = {
   },
 
   /**
-   * Saves strategy, updates settings, synchronizes goal, and refreshes coach targets.
+   * Saves strategy, updates settings, synchronizes goal & localStorage, and refreshes coach targets.
    * @param {object} newStrategy
    */
   saveStrategy(newStrategy) {
     if (!newStrategy) return;
+    const state = StateManager.getState();
+    const fallbackWeight = Selectors.selectDisplayStats(state)?.currentWeight ?? 70.9;
+    const phase = newStrategy.phase || 'maintenance';
+    const rawRate = finiteOr(newStrategy.targetRate, phase === 'cut' ? -0.5 : phase === 'bulk' ? 0.25 : 0.0);
+    const normalizedRate = phase === 'maintenance'
+      ? 0.0
+      : phase === 'cut'
+        ? -Math.max(0.05, Math.min(2.5, Math.abs(rawRate)))
+        : Math.max(0.05, Math.min(1.5, Math.abs(rawRate)));
+
     const sanitized = {
-      phase: newStrategy.phase || 'maintenance',
-      targetWeight: parseFloat(newStrategy.targetWeight) || 71.0,
-      corridor: parseFloat(newStrategy.corridor) || 0.75,
-      targetRate: parseFloat(newStrategy.targetRate) || 0.0,
+      phase,
+      targetWeight: finiteOr(newStrategy.targetWeight, 71.0),
+      corridor: Math.max(0.2, Math.min(3.0, finiteOr(newStrategy.corridor, 0.75))),
+      targetRate: normalizedRate,
       startDate: newStrategy.startDate || Utils.formatDate(new Date()),
-      startWeight: parseFloat(newStrategy.startWeight) || (Selectors.selectDisplayStats(StateManager.getState())?.currentWeight ?? 70.9),
-      proteinPerKg: parseFloat(newStrategy.proteinPerKg) || 2.0,
+      startWeight: finiteOr(newStrategy.startWeight, fallbackWeight),
+      proteinPerKg: Math.max(1.2, Math.min(3.5, finiteOr(newStrategy.proteinPerKg, 2.0))),
       dietStyle: newStrategy.dietStyle || 'balanced',
     };
 
@@ -190,6 +282,7 @@ export const StrategyService = {
       dietPhase: sanitized.phase,
       proteinPerKg: sanitized.proteinPerKg,
       dietStyle: sanitized.dietStyle,
+      corridorKg: sanitized.corridor,
     });
 
     StateManager.dispatch({
@@ -198,15 +291,20 @@ export const StrategyService = {
         dietPhase: sanitized.phase,
         proteinPerKg: sanitized.proteinPerKg,
         dietStyle: sanitized.dietStyle,
+        corridorKg: sanitized.corridor,
       },
     });
 
-    // Synchronize Goal
+    // Synchronize Goal both in state and localStorage
     let goalDate = null;
     if (sanitized.phase !== 'maintenance') {
-      const progress = this.computeProgress(sanitized);
-      if (progress.projectedFinishDate) {
-        goalDate = new Date(progress.projectedFinishDate + 'T00:00:00');
+      if (newStrategy.targetDate instanceof Date && !isNaN(newStrategy.targetDate.getTime())) {
+        goalDate = newStrategy.targetDate;
+      } else {
+        const progress = this.computeProgress(sanitized);
+        if (progress.projectedFinishDate) {
+          goalDate = new Date(progress.projectedFinishDate + 'T00:00:00');
+        }
       }
     }
 
@@ -218,15 +316,67 @@ export const StrategyService = {
         targetRate: sanitized.phase === 'maintenance' ? 0.0 : sanitized.targetRate,
       },
     });
+    GoalManager.save();
 
     // Update MacroTargetService
     const plan = AdaptiveMacroCoach.calculatePlan();
-    AdaptiveMacroCoach.applyPlan(plan);
+    AdaptiveMacroCoach.applyPlan(plan, { silent: true });
 
     Utils.showStatusMessage(
-      `Diet Strategy updated to ${sanitized.phase.toUpperCase()}! Target: ${plan.avgDailyCalorieTarget.toLocaleString()} kcal.`,
+      `Strategy updated (${sanitized.phase.toUpperCase()}): ${plan.avgDailyCalorieTarget.toLocaleString()} kcal/day.`,
       'success',
-      4500
+      4000
     );
+  },
+
+  /**
+   * Synchronizes StrategyService & phase settings when the user edits Goal form directly.
+   * Ensures a single source of truth across Strategy, Goal panel, Cockpit, and Check-In.
+   */
+  syncFromGoal({ weight, date, targetRate }) {
+    const existing = this.getStrategy();
+    const state = StateManager.getState();
+    const stats = Selectors.selectDisplayStats(state) || {};
+    const currentWeight = stats.currentSma ?? stats.currentWeight ?? existing.startWeight;
+
+    let resolvedRate = Number.isFinite(targetRate) ? targetRate : null;
+    if (resolvedRate == null && weight != null && date instanceof Date && !isNaN(date.getTime()) && currentWeight != null) {
+      resolvedRate = this.rateToReachTargetByDate({ currentWeight, targetWeight: weight, targetDate: date });
+    }
+
+    let phase = existing.phase;
+    if (resolvedRate != null) {
+      if (resolvedRate < -0.05) phase = 'cut';
+      else if (resolvedRate > 0.05) phase = 'bulk';
+      else phase = 'maintenance';
+    } else if (weight != null && currentWeight != null) {
+      const diff = weight - currentWeight;
+      if (diff < -0.3) phase = 'cut';
+      else if (diff > 0.3) phase = 'bulk';
+      else phase = 'maintenance';
+    }
+
+    const updated = {
+      ...existing,
+      phase,
+      targetWeight: weight != null ? weight : existing.targetWeight,
+      targetRate: phase === 'maintenance' ? 0.0 : (resolvedRate ?? (phase === 'cut' ? -0.5 : 0.25)),
+      startDate: phase !== existing.phase ? Utils.formatDate(new Date()) : existing.startDate,
+      startWeight: phase !== existing.phase ? (currentWeight ?? existing.startWeight) : existing.startWeight,
+    };
+
+    try {
+      localStorage.setItem(STRATEGY_STORAGE_KEY, JSON.stringify(updated));
+    } catch { /* ignore */ }
+
+    SettingsService.save({ dietPhase: updated.phase });
+    StateManager.dispatch({
+      type: 'UPDATE_SETTINGS',
+      payload: { dietPhase: updated.phase },
+    });
+
+    const plan = AdaptiveMacroCoach.calculatePlan();
+    AdaptiveMacroCoach.applyPlan(plan, { silent: true });
+    return updated;
   },
 };

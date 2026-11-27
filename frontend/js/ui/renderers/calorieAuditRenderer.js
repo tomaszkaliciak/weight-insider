@@ -234,7 +234,7 @@ export const CalorieAuditRenderer = {
 
         ${audit.explanations.length > 0 ? `
           <div class="audit-explanations">
-            <div class="explanations-title">🔍 Possible Reasons:</div>
+            <div class="explanations-title">Possible Reasons</div>
             <ul class="explanations-list">
               ${audit.explanations.map(e => `<li>${e}</li>`).join('')}
             </ul>
@@ -243,7 +243,7 @@ export const CalorieAuditRenderer = {
 
         ${audit.weeklyData.length > 0 ? `
           <div class="weekly-breakdown">
-            <div class="breakdown-title">📅 Weekly Breakdown</div>
+            <div class="breakdown-title">Weekly Breakdown</div>
             <div class="breakdown-table">
               ${audit.weeklyData.map(w => `
                 <div class="breakdown-row">

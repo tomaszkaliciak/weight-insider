@@ -32,7 +32,7 @@ export const WeeklyCheckinModal = {
     modal.innerHTML = `
       <div class="checkin-modal-content">
         <div class="checkin-modal-header">
-          <h2 id="checkin-title">📋 Weekly Coach Check-In</h2>
+          <h2 id="checkin-title">Weekly Coach Check-In</h2>
           <button type="button" class="close-modal" id="close-checkin-modal" aria-label="Close Modal">×</button>
         </div>
         <div class="checkin-modal-body" id="checkin-modal-body">
@@ -40,7 +40,7 @@ export const WeeklyCheckinModal = {
         </div>
         <div class="checkin-modal-footer">
           <button type="button" class="btn-checkin-cancel" id="checkin-dismiss-btn">Keep Current Targets</button>
-          <button type="button" class="btn-checkin-apply" id="checkin-apply-btn">✓ Apply Recommendation</button>
+          <button type="button" class="btn-checkin-apply" id="checkin-apply-btn">Apply Recommendation</button>
         </div>
       </div>
     `;
@@ -146,7 +146,7 @@ export const WeeklyCheckinModal = {
         <div class="checkin-kpi-card">
           <div class="checkin-kpi-label">Average Intake</div>
           <div class="checkin-kpi-val">${evalData.avgIntake.toLocaleString()} <span style="font-size:0.85rem; font-weight:500;">kcal</span></div>
-          <div class="checkin-kpi-sub">${evalData.loggedDaysCount}/7 days logged</div>
+          <div class="checkin-kpi-sub">${evalData.loggedDaysCount}/7 days logged${evalData.excludedPartialToday ? ' · excl. today' : ''}</div>
         </div>
 
         <div class="checkin-kpi-card">
@@ -159,7 +159,7 @@ export const WeeklyCheckinModal = {
       <!-- Coach Verdict Box -->
       <div class="checkin-verdict-box ${evalData.status}">
         <div class="checkin-verdict-title">
-          <span>🧠 ${evalData.actionTitle}</span>
+          <span>${evalData.actionTitle}</span>
         </div>
         <div class="checkin-verdict-text">
           ${evalData.verdict}
@@ -179,7 +179,7 @@ export const WeeklyCheckinModal = {
             <span class="target-val">${evalData.currentTargets.calories.toLocaleString()} <span style="font-size:0.9rem;">kcal</span></span>
           </div>
 
-          <div class="checkin-arrow">➔</div>
+          <div class="checkin-arrow">-&gt;</div>
 
           <div class="checkin-target-block">
             <span class="target-label">Recommended Target</span>
@@ -189,15 +189,15 @@ export const WeeklyCheckinModal = {
 
         <div class="checkin-macro-row">
           <div class="checkin-macro-pill">
-            🥩 Protein
+            Protein
             <strong>${evalData.newTargets.protein} g</strong>
           </div>
           <div class="checkin-macro-pill">
-            🥑 Fat
+            Fat
             <strong>${evalData.newTargets.fat} g</strong>
           </div>
           <div class="checkin-macro-pill">
-            🍚 Carbs
+            Carbs
             <strong>${evalData.newTargets.carbs} g</strong>
           </div>
         </div>

@@ -93,13 +93,20 @@ export const FormHandlers = {
         targetRate: parsedRate != null && !isNaN(parsedRate) ? parsedRate : null,
       },
     });
-    // Dynamically import GoalManager only when needed
-    import("../core/goalManager.js")
-      .then(({ GoalManager }) => {
+    Promise.all([
+      import("../core/goalManager.js"),
+      import("../core/strategyService.js"),
+    ])
+      .then(([{ GoalManager }, { StrategyService }]) => {
         GoalManager.save();
-        Utils.showStatusMessage("Goal saved. Your calorie budget will update from the new target.", "success", 3500);
+        StrategyService.syncFromGoal({
+          weight: parsedWeight,
+          date: parsedDate,
+          targetRate: parsedRate != null && !isNaN(parsedRate) ? parsedRate : null,
+        });
+        Utils.showStatusMessage("Goal & strategy saved. Daily calorie target updated.", "success", 3200);
       })
-      .catch((err) => console.error("Failed to load GoalManager for save", err));
+      .catch((err) => console.error("Failed to save goal / sync strategy", err));
   },
 
   handleAnalysisRangeUpdate() {

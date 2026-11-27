@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && (cp -f data.json dist/data.json 2>/dev/null || true)",
     "preview": "vite preview",
     "test": "vitest",
     "lint": "eslint js/",

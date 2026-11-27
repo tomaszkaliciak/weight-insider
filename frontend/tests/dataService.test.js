@@ -54,4 +54,29 @@ describe('DataService', () => {
             expect(result[1].ema).toBe(10);
         });
     });
+
+    describe('mergeRawData', () => {
+        it('merges macroFiber onto each day as fiber', () => {
+            const result = DataService.mergeRawData({
+                weights: { '2026-01-02': 80.1 },
+                macroProtein: { '2026-01-02': 160 },
+                macroCarbs: { '2026-01-02': 200 },
+                macroFat: { '2026-01-02': 70 },
+                macroFiber: { '2026-01-02': 28.5 },
+            });
+            expect(result).toHaveLength(1);
+            expect(result[0].dateString).toBe('2026-01-02');
+            expect(result[0].fiber).toBe(28.5);
+            expect(result[0].protein).toBe(160);
+        });
+
+        it('includes fiber-only dates and accepts a legacy fiber key', () => {
+            const result = DataService.mergeRawData({
+                fiber: { '2026-03-01': 22 },
+            });
+            expect(result).toHaveLength(1);
+            expect(result[0].fiber).toBe(22);
+            expect(result[0].value).toBeNull();
+        });
+    });
 });

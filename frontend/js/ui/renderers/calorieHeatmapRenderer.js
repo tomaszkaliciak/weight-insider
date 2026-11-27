@@ -169,9 +169,9 @@ export const CalorieHeatmapRenderer = {
           <span class="day-num">${day}</span>
           ${calories ? `<span class="day-cal">${Math.round(calories)}</span>` : ''}
           <div class="day-health-markers">
-            ${!hasWeight ? '<span class="marker missing-weight" title="Missing weight entry">⚖️</span>' : ''}
-            ${!hasCals ? '<span class="marker missing-cal" title="Missing calorie log">🥗</span>' : ''}
-            ${isOutlier ? '<span class="marker outlier" title="Outlier detected">⭐</span>' : ''}
+            ${!hasWeight ? '<span class="marker missing-weight" title="Missing weight entry">W</span>' : ''}
+            ${!hasCals ? '<span class="marker missing-cal" title="Missing calorie log">K</span>' : ''}
+            ${isOutlier ? '<span class="marker outlier" title="Outlier detected">!</span>' : ''}
           </div>
         </div>
       `;
@@ -269,9 +269,9 @@ export const CalorieHeatmapRenderer = {
                     </div>
                 </div>
             ` : ''}
-            ${!hasWeight ? '<div class="health-alert missing">⚠️ No weight recorded for this day.</div>' : ''}
-            ${!hasCals ? '<div class="health-alert missing">⚠️ No calorie log for this day.</div>' : ''}
-            ${hasWeight && hasCals && !isOutlier ? '<div class="health-alert good">✅ All data present and consistent.</div>' : ''}
+            ${!hasWeight ? '<div class="health-alert missing">No weight recorded for this day.</div>' : ''}
+            ${!hasCals ? '<div class="health-alert missing">No calorie log for this day.</div>' : ''}
+            ${hasWeight && hasCals && !isOutlier ? '<div class="health-alert good">All data present and consistent.</div>' : ''}
         </div>
       `;
         }
@@ -295,7 +295,7 @@ export const CalorieHeatmapRenderer = {
         if (!this._container) return;
         this._container.innerHTML = `
       <div class="widget-empty-state">
-        <div class="empty-icon">📊</div>
+        <div class="empty-icon">--</div>
         <div class="empty-title">Need more data</div>
         <div class="empty-desc">At least 7 days of calorie data are required to generate the heatmap.</div>
       </div>

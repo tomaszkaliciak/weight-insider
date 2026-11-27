@@ -128,7 +128,7 @@ export const InsightsGenerator = {
 
     if (isGoalAchieved) {
       // Use flag
-      status += ` <strong class="goal-achieved-badge good">🎉 Achieved!</strong> `;
+      status += ` <strong class="goal-achieved-badge good">Achieved</strong> `;
     } else if (displayStats.weightToGoal != null) {
       const gainOrLose = displayStats.weightToGoal >= 0 ? "to gain" : "to lose";
       const weightDiffClass =
@@ -204,14 +204,14 @@ export const InsightsGenerator = {
     // Add Plateau Items
     if (plateausInRange.length > 0) {
       plateausInRange.forEach((p) => {
-        insight += `<li><span class="insight-icon">⏸️</span> <div><span class="warn">Plateau:</span> ${Utils.formatDateShort(p.startDate)} - ${Utils.formatDateShort(p.endDate)}</div></li>`;
+        insight += `<li><span class="insight-icon">PLT</span> <div><span class="warn">Plateau:</span> ${Utils.formatDateShort(p.startDate)} - ${Utils.formatDateShort(p.endDate)}</div></li>`;
       });
     }
 
     // Add Trend Change Items
     if (changesInRange.length > 0) {
       const useDetails = changesInRange.length > 3; // Use <details> if many changes
-      insight += `<li><span class="insight-icon">⚠️</span>`;
+      insight += `<li><span class="insight-icon">TRD</span>`;
       if (useDetails) {
         insight += `<details class="trend-change-details"><summary><span class="warn">Trend Changes:</span> ${changesInRange.length} detected</summary>`;
       } else {
@@ -228,7 +228,7 @@ export const InsightsGenerator = {
           const rateChangeKgWeek = Math.abs(p.magnitude * 7); // Convert daily slope diff to weekly rate diff
           const rateChangeString = `(Δ ≈ ${Utils.formatValue(rateChangeKgWeek, 2)} kg/wk)`;
           const directionClass = isAccel ? "trend-accel" : "trend-decel";
-          const icon = isAccel ? "📈" : "📉";
+          const icon = isAccel ? "+" : "-";
           insight += `<li class="trend-change-list-item"><span class="insight-icon">${icon}</span> <span class="trend-change-item ${directionClass}">${Utils.formatDateShort(p.date)} (${direction}) <small>${rateChangeString}</small></span></li>`;
         });
       insight += `</ul>`;

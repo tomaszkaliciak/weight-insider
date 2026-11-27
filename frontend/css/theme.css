@@ -101,12 +101,10 @@ summary:focus-visible,
 .settings-drawer {
     border-left: 1px solid var(--border-color);
     background: var(--bg-card);
-    backdrop-filter: blur(18px) saturate(140%);
 }
 
 .settings-overlay {
     background: hsla(228, 30%, 6%, 0.46);
-    backdrop-filter: blur(6px);
 }
 
 .settings-tab.active,
@@ -448,7 +446,6 @@ button.hub-metric.stat-explain-btn {
     position: fixed;
     inset: 0;
     background: hsla(228, 30%, 6%, 0.46);
-    backdrop-filter: blur(6px);
     z-index: 910;
 }
 
@@ -576,11 +573,98 @@ button.hub-metric.stat-explain-btn {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    body::after {
-        animation: none;
+    .bento-widget {
+        transition: none;
+    }
+}
+
+/* --- Workspace Tab Bar & Telemetry Polish --- */
+.workspace-tabs {
+    width: calc(100% - (var(--page-gutter, 16px) * 2));
+    max-width: var(--header-max, 1440px);
+    margin: 0 auto 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+}
+
+.workspace-tab-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-secondary);
+    border-radius: 6px;
+    padding: 6px 14px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.workspace-tab-btn:hover {
+    color: var(--text-primary);
+    background: var(--bg-tertiary);
+}
+
+.workspace-tab-btn.active {
+    background: var(--primary-color);
+    color: var(--text-on-primary, #ffffff);
+    border-color: var(--primary-color);
+}
+
+.bento-widget[data-tab-hidden="true"] {
+    display: none !important;
+}
+
+.bento-widget {
+    border-radius: 10px !important;
+    font-variant-numeric: tabular-nums;
+}
+
+.btn-header-action {
+    margin-left: auto;
+    padding: 4px 10px;
+    font-size: 0.74rem;
+    font-weight: 600;
+}
+
+.goal-whatif-details {
+    margin-top: 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: var(--panel-bg);
+    padding: 6px 10px;
+}
+
+.goal-whatif-details > summary {
+    cursor: pointer;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    user-select: none;
+}
+
+.goal-whatif-details[open] > summary {
+    margin-bottom: 8px;
+    color: var(--text-primary);
+}
+
+/* Remove decorative preset chrome inside header when cramped */
+@media (max-width: 768px) {
+    .workspace-tabs {
+        overflow-x: auto;
+        scrollbar-width: none;
     }
 
-    .bento-widget.widget-spotlight::before {
-        animation: none;
+    .workspace-tab-btn {
+        white-space: nowrap;
+        flex: 1 1 0;
+        min-width: 0;
+        padding: 6px 8px;
+        font-size: 0.76rem;
+        text-align: center;
     }
 }

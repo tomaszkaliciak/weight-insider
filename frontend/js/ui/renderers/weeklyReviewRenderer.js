@@ -36,7 +36,7 @@ export const WeeklyReviewRenderer = {
             Utils.renderEmptyState(this._container, {
                 title: "Not enough data",
                 detail: "Need at least 2 days of weight entries for a weekly review.",
-                icon: "📅",
+                icon: "--",
             });
             return;
         }
@@ -131,7 +131,7 @@ export const WeeklyReviewRenderer = {
             </div>
             <div class="review-actions" style="margin-top:12px; display:flex; justify-content:flex-end;">
                 <button type="button" class="btn-secondary" id="weekly-review-open-checkin-btn" style="font-size:0.8rem; padding:5px 12px; display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
-                    📋 Open Coach Check-In
+                    Open Coach Check-In
                 </button>
             </div>
         </div>
