@@ -4,6 +4,7 @@
 import { WidgetCollapser } from "./widgetCollapser.js";
 import { WidgetVisibility } from "./widgetVisibility.js";
 import { chartModeForPreset, setChartMode } from "./chartMode.js";
+import { WorkspaceTabs } from "./workspaceTabs.js";
 
 const STORAGE_KEY = "weightInsiderDashboardPresetV1";
 
@@ -83,6 +84,11 @@ export const DashboardPresets = {
     this._currentPreset = presetKey;
     localStorage.setItem(STORAGE_KEY, presetKey);
     this._apply(presetKey);
+    if (presetKey === "nutrition-focus") {
+      WorkspaceTabs.setTab("nutrition");
+    } else if (presetKey === "morning-checkin") {
+      WorkspaceTabs.setTab("overview");
+    }
     const mode = chartModeForPreset(presetKey);
     if (mode) setChartMode(mode);
     this._updateActiveButton();
@@ -90,7 +96,7 @@ export const DashboardPresets = {
 
   _apply(presetKey) {
     const hidden = buildPresetHidden(presetKey);
-    WidgetVisibility.setHidden(hidden);
+    WidgetVisibility.setPresetHidden(hidden);
     WidgetCollapser.expandAll();
   },
 

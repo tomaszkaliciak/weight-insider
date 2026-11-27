@@ -32,8 +32,8 @@ function restoreViewAfterResize(analysisRange) {
 }
 
 // Store last measured dimensions
-let lastWidth = window.innerWidth;
-let lastHeight = window.innerHeight;
+let lastWidth = typeof window !== "undefined" ? window.innerWidth : 0;
+let lastHeight = typeof window !== "undefined" ? window.innerHeight : 0;
 
 // Debounced resize handler
 const handleResizeDebounced = Utils.debounce(() => {

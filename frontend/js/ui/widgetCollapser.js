@@ -111,6 +111,11 @@ export const WidgetCollapser = {
     });
   },
 
+  /** Expands all registered bento widgets and clears persisted collapsed state. */
+  expandAll() {
+    this.applyCollapsedSet(new Set());
+  },
+
   /** Returns the current collapsed set (read-only copy). */
   getCollapsedSet() {
     return new Set(_collapsedSet);

@@ -3,6 +3,7 @@
 // above the responsive bento grid, persisting selection and refreshing D3 charts on switch.
 
 import { ResizeHandler } from "../interactions/resizeHandler.js";
+import { WidgetVisibility } from "./widgetVisibility.js";
 
 const STORAGE_KEY = "weightInsiderWorkspaceTabV1";
 const VALID_TABS = ["overview", "nutrition", "analytics"];
@@ -57,12 +58,14 @@ export const WorkspaceTabs = {
     this._applyVisibility();
 
     // Let newly revealed containers settle before measuring SVG widths
-    requestAnimationFrame(() => {
-      ResizeHandler.handleResize?.flush?.();
-      document.dispatchEvent(
-        new CustomEvent("workspace:tabChanged", { detail: { tab } }),
-      );
-    });
+    if (typeof requestAnimationFrame === "function" && typeof document !== "undefined") {
+      requestAnimationFrame(() => {
+        ResizeHandler.handleResize?.flush?.();
+        document.dispatchEvent(
+          new CustomEvent("workspace:tabChanged", { detail: { tab } }),
+        );
+      });
+    }
   },
 
   _renderNav() {
@@ -83,12 +86,14 @@ export const WorkspaceTabs = {
 
     this._navEl.querySelectorAll("[data-workspace-tab]").forEach((btn) => {
       btn.addEventListener("click", () => {
+        WidgetVisibility.setPresetHidden([]);
         this.setTab(btn.dataset.workspaceTab);
       });
     });
   },
 
   _applyVisibility() {
+    if (typeof document === "undefined") return;
     const widgets = document.querySelectorAll(".bento-canvas > .bento-widget[data-tab]");
     widgets.forEach((widget) => {
       const tab = widget.dataset.tab;

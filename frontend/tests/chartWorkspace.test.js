@@ -4,7 +4,8 @@ import { resolveThisPhase } from '../js/core/phaseHelpers.js';
 import { buildStatExplanation } from '../js/ui/statsExplainer.js';
 import { computeWeeklyReviewMetrics } from '../js/core/weeklyReviewMetrics.js';
 import { WidgetVisibility } from '../js/ui/widgetVisibility.js';
-import { ALL_WIDGET_IDS } from '../js/ui/dashboardPresets.js';
+import { WidgetCollapser } from '../js/ui/widgetCollapser.js';
+import { ALL_WIDGET_IDS, DashboardPresets } from '../js/ui/dashboardPresets.js';
 
 function createMemoryStorage() {
     const store = new Map();
@@ -179,5 +180,23 @@ describe('dashboard presets inventory', () => {
         expect(ALL_WIDGET_IDS).toContain('weekly-review-card');
         expect(ALL_WIDGET_IDS).toContain('energy-balance-card');
         expect(ALL_WIDGET_IDS).toContain('metabolic-adaptation-card');
+    });
+
+    it('restores saved preset and switches presets without failing expandAll', () => {
+        globalThis.localStorage = createMemoryStorage();
+        globalThis.document = {
+            getElementById: () => null,
+            querySelectorAll: () => [],
+        };
+        localStorage.setItem('weightInsiderDashboardPresetV1', 'morning-checkin');
+
+        expect(() => DashboardPresets.init()).not.toThrow();
+        expect(WidgetVisibility.isEffectivelyHidden('energy-balance-card')).toBe(true);
+        expect(WidgetVisibility.isEffectivelyHidden('goal-widget')).toBe(false);
+
+        expect(() => DashboardPresets.applyPreset('nutrition-focus')).not.toThrow();
+        expect(WidgetVisibility.isEffectivelyHidden('energy-balance-card')).toBe(false);
+
+        expect(() => WidgetCollapser.expandAll()).not.toThrow();
     });
 });
