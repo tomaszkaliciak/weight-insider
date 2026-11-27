@@ -11,10 +11,20 @@ import { WeeklyCheckinModal } from "../weeklyCheckinModal.js";
 import { StrategyModal } from "../strategyModal.js";
 
 const DAY_TYPES = [
+  { id: "auto", label: "Auto" },
   { id: "normal", label: "Normal" },
   { id: "training", label: "Training" },
   { id: "rest", label: "Rest" },
 ];
+
+const WEEK_MS = 7 * 86400000;
+
+function isCheckinDue(settings) {
+  const ts = settings?.lastCheckinTimestamp;
+  if (!ts) return true;
+  const parsed = new Date(ts).getTime();
+  return !Number.isFinite(parsed) || Date.now() - parsed >= WEEK_MS;
+}
 
 export const TodayGlanceRenderer = {
   _container: null,
@@ -53,6 +63,7 @@ export const TodayGlanceRenderer = {
     const {
       plan,
       dayType = "normal",
+      dayTypeSetting = "normal",
       dailyCalorieTarget,
       weeklyFlexBank,
       intake,
@@ -66,6 +77,7 @@ export const TodayGlanceRenderer = {
     const lastSync = SyncController.getLastSync();
     const activeTargets = plan.activeTargets || plan.targets;
     const effectiveTarget = dailyCalorieTarget ?? plan.activeDailyCalorieTarget ?? plan.avgDailyCalorieTarget;
+    const checkinDue = isCheckinDue(settings);
 
     let dateDisplay = "Today";
     if (dateString) {
@@ -152,8 +164,8 @@ export const TodayGlanceRenderer = {
           <button type="button" class="glance-btn-secondary" id="glance-strategy-direct-btn" title="Configure diet phase, custom rate, and macros">
             Strategy
           </button>
-          <button type="button" class="glance-btn-checkin" id="glance-checkin-btn" title="Open Weekly Coach Check-In">
-            Check-In
+          <button type="button" class="glance-btn-checkin" id="glance-checkin-btn" title="${checkinDue ? "Weekly Coach Check-In is due (7+ days)" : "Open Weekly Coach Check-In"}">
+            Check-In${checkinDue ? `<span class="glance-checkin-due">Due</span>` : ""}
           </button>
           <button type="button" class="glance-btn-sync" id="glance-sync-btn" title="Sync latest Fitatu meals and Health Connect weight">
             Sync
@@ -182,11 +194,11 @@ export const TodayGlanceRenderer = {
 
         <div class="glance-col">
           <div class="glance-col-label">
-            <span>Energy Target</span>
+            <span>Energy Target${dayTypeSetting === "auto" ? ` · Auto (${dayType})` : ""}</span>
             <div class="glance-daytype-switch" id="glance-daytype-btns" role="group" aria-label="Day type target">
               ${DAY_TYPES.map(
                 (dt) =>
-                  `<button type="button" class="glance-daytype-btn ${dayType === dt.id ? "active" : ""}" data-day-type="${dt.id}">${dt.label}</button>`,
+                  `<button type="button" class="glance-daytype-btn ${dayTypeSetting === dt.id ? "active" : ""}" data-day-type="${dt.id}">${dt.label}</button>`,
               ).join("")}
             </div>
           </div>

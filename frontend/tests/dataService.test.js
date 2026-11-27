@@ -79,4 +79,19 @@ describe('DataService', () => {
             expect(result[0].value).toBeNull();
         });
     });
+
+    describe('calculateWeeklyStats', () => {
+        it('computes avgNetCal from adaptiveTDEE when googleFitTDEE is absent', () => {
+            const start = new Date('2026-03-02T00:00:00');
+            const end = new Date('2026-03-08T00:00:00');
+            const data = [
+                { date: new Date('2026-03-02T00:00:00'), value: 75, calorieIntake: 2100, netBalance: null, adaptiveTDEE: 2600 },
+                { date: new Date('2026-03-03T00:00:00'), value: 74.9, calorieIntake: 2200, netBalance: null, adaptiveTDEE: 2600 },
+            ];
+            const weeks = DataService.calculateWeeklyStats(data, start, end, 'mon');
+            expect(weeks).toHaveLength(1);
+            // Mean net: (-500 + -400) / 2 = -450 kcal/d
+            expect(weeks[0].avgNetCal).toBeCloseTo(-450, 5);
+        });
+    });
 });

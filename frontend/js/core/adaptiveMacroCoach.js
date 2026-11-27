@@ -94,7 +94,12 @@ export const AdaptiveMacroCoach = {
     const restTargetKcal = Math.max(1200, avgDailyCalorieTarget - restDayReductionKcal);
     const restCarbGrams = Math.max(25, Math.round(carbGrams - (restDayReductionKcal / 4)));
 
-    const dayType = ['normal', 'training', 'rest'].includes(settings.dayType) ? settings.dayType : 'normal';
+    const dayTypeSetting = ['auto', 'normal', 'training', 'rest'].includes(settings.dayType)
+      ? settings.dayType
+      : 'normal';
+    const dayType = dayTypeSetting === 'auto'
+      ? this._resolveAutoDayType(Selectors.selectProcessedData(state) || [])
+      : dayTypeSetting;
     const activeDailyCalorieTarget = dayType === 'training'
       ? trainingTargetKcal
       : dayType === 'rest'
@@ -111,6 +116,7 @@ export const AdaptiveMacroCoach = {
       phase,
       dietStyle,
       dayType,
+      dayTypeSetting,
       proteinPerKg,
       avgDailyCalorieTarget,
       activeDailyCalorieTarget,
@@ -138,6 +144,31 @@ export const AdaptiveMacroCoach = {
       tdee: Math.round(tdee),
       currentWeightKg: Math.round(currentWeightKg * 10) / 10,
     };
+  },
+
+  /**
+   * Resolves effective day type from logged workout / rest-day telemetry.
+   * Checks today's entry first, then falls back to the latest entry.
+   */
+  _resolveAutoDayType(processedData) {
+    if (!Array.isArray(processedData) || processedData.length === 0) return 'normal';
+    const todayStr = Utils.formatDate(new Date());
+    const entry =
+      [...processedData].reverse().find((d) => d.dateString === todayStr) ||
+      processedData[processedData.length - 1];
+    if (!entry) return 'normal';
+
+    if (
+      (entry.workoutCount != null && entry.workoutCount > 0) ||
+      (entry.totalSets != null && entry.totalSets > 0) ||
+      (entry.totalVolume != null && entry.totalVolume > 0)
+    ) {
+      return 'training';
+    }
+    if (entry.isRestDay === true) {
+      return 'rest';
+    }
+    return 'normal';
   },
 
   /**
@@ -216,6 +247,7 @@ export const AdaptiveMacroCoach = {
       isToday,
       plan,
       dayType: plan.dayType,
+      dayTypeSetting: plan.dayTypeSetting || plan.dayType,
       dailyCalorieTarget,
       weeklyFlexBank,
       weight: currentWeight != null ? Math.round(currentWeight * 10) / 10 : null,

@@ -610,7 +610,7 @@ export const StatsManager = {
           analysisRange.end,
           Selectors.selectSettings(stateSnapshot)?.weekStart || "mon",
         );
-        results.correlationScatterData = results.weeklySummaryData
+        const netScatter = results.weeklySummaryData
           .filter((w) => w.avgNetCal != null && w.weeklyRate != null)
           .map((w) => ({
             ...w,
@@ -621,6 +621,20 @@ export const StatsManager = {
             xUnit: "kcal/d",
             yUnit: "kg/wk",
           }));
+        results.correlationScatterData =
+          netScatter.length >= 2
+            ? netScatter
+            : results.weeklySummaryData
+                .filter((w) => w.avgIntake != null && w.weeklyRate != null)
+                .map((w) => ({
+                  ...w,
+                  xValue: w.avgIntake,
+                  yValue: w.weeklyRate,
+                  xLabel: "Avg Weekly Intake",
+                  yLabel: "Weekly Rate",
+                  xUnit: "kcal/d",
+                  yUnit: "kg/wk",
+                }));
         displayStats.netCalRateCorrelation =
           this._calculateNetCalRateCorrelation(results.weeklySummaryData);
         displayStats.currentWeeklyRate = this._calculateCurrentRate(

@@ -51,7 +51,7 @@ export const CONFIG = Object.freeze({
     balance: { top: 5, right: 50, bottom: 20, left: 70 }, // Calorie balance bars
     rate: { top: 10, right: 50, bottom: 20, left: 70 }, // Rate of change line
     tdeeDiff: { top: 5, right: 50, bottom: 20, left: 70 }, // TDEE difference line
-    correlationScatter: { top: 10, right: 30, bottom: 50, left: 70 }, // Scatter plot
+    correlationScatter: { top: 18, right: 30, bottom: 42, left: 70 }, // Scatter plot
   },
   dotRadius: 3.5, // Default radius for SMA dots (if shown)
   dotHoverRadius: 5.5, // Radius on hover

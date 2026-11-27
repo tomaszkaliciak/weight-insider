@@ -56,7 +56,7 @@ function _updateSpeedGroupVisibility(enabled) {
 }
 
 function _readDraft() {
-  const draft = { ...DEFAULT_SETTINGS };
+  const draft = { ...DEFAULT_SETTINGS, ...SettingsService.load() };
   const su = _getInputValue("setting-weight-unit");
   const df = _getInputValue("setting-date-format");
   const ws = _getInputValue("setting-week-start");

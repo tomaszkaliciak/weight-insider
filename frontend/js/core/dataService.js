@@ -769,10 +769,20 @@ export const DataService = {
             .filter((v) => v != null && !isNaN(v));
           return valid.length > 0 ? d3.mean(valid) : null;
         };
+        const effectiveNetValues = weekData
+          .map((d) => {
+            if (d.netBalance != null && !isNaN(d.netBalance)) return d.netBalance;
+            const tdee = d.googleFitTDEE ?? d.adaptiveTDEE ?? d.tdeeTrend;
+            if (d.calorieIntake != null && !isNaN(d.calorieIntake) && tdee != null && !isNaN(tdee)) {
+              return d.calorieIntake - tdee;
+            }
+            return null;
+          })
+          .filter((v) => v != null && !isNaN(v));
         weeklyStats.push({
           weekKey,
           weekStartDate: startOfWeek(weekData[0].date, weekStart),
-          avgNetCal: avgMetric(weekData, "netBalance"),
+          avgNetCal: effectiveNetValues.length > 0 ? d3.mean(effectiveNetValues) : null,
           weeklyRate: avgMetric(weekData, "smoothedWeeklyRate"),
           avgWeight: avgMetric(weekData, "sma") ?? avgMetric(weekData, "value"), // Fallback to raw if SMA missing
           avgExpenditure: avgMetric(weekData, "googleFitTDEE"),

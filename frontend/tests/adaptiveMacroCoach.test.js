@@ -133,4 +133,29 @@ describe('AdaptiveMacroCoach & Today Live Glance', () => {
     expect(flex.daysCount).toBe(3);
     expect(flex.bankedKcal).toBe(300);
   });
+
+  it('auto-detects training vs rest dayType from workout logs', () => {
+    const workoutState = createMockState({
+      settings: { dietPhase: 'maintenance', proteinPerKg: 2.0, dietStyle: 'balanced', dayType: 'auto' },
+      processedData: [
+        { dateString: '2026-09-18', value: 70.9, workoutCount: 1, totalSets: 14 },
+      ],
+    });
+    const restState = createMockState({
+      settings: { dietPhase: 'maintenance', proteinPerKg: 2.0, dietStyle: 'balanced', dayType: 'auto' },
+      processedData: [
+        { dateString: '2026-09-18', value: 70.9, isRestDay: true },
+      ],
+    });
+
+    const trainPlan = AdaptiveMacroCoach.calculatePlan(workoutState);
+    expect(trainPlan.dayTypeSetting).toBe('auto');
+    expect(trainPlan.dayType).toBe('training');
+    expect(trainPlan.activeDailyCalorieTarget).toBe(trainPlan.trainingDays.calories);
+
+    const restPlan = AdaptiveMacroCoach.calculatePlan(restState);
+    expect(restPlan.dayTypeSetting).toBe('auto');
+    expect(restPlan.dayType).toBe('rest');
+    expect(restPlan.activeDailyCalorieTarget).toBe(restPlan.restDays.calories);
+  });
 });

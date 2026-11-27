@@ -163,6 +163,24 @@ export const StrategyModal = {
     };
   },
 
+  _buildTargetDirectionHelper(strategy, currentWeight) {
+    if (strategy.phase === "cut" && strategy.targetWeight >= currentWeight) {
+      const suggested = Math.max(40, roundTo(currentWeight - 2, 1));
+      return `<div class="strategy-quick-weight-hint">
+        <span>Target weight must be below ${currentWeight.toFixed(1)} kg to project a Cut trajectory.</span>
+        <button type="button" class="strategy-quick-weight-btn" data-quick-weight="${suggested}">Set ${suggested.toFixed(1)} kg</button>
+      </div>`;
+    }
+    if (strategy.phase === "bulk" && strategy.targetWeight <= currentWeight) {
+      const suggested = Math.min(250, roundTo(currentWeight + 2, 1));
+      return `<div class="strategy-quick-weight-hint">
+        <span>Target weight must be above ${currentWeight.toFixed(1)} kg to project a Bulk trajectory.</span>
+        <button type="button" class="strategy-quick-weight-btn" data-quick-weight="${suggested}">Set ${suggested.toFixed(1)} kg</button>
+      </div>`;
+    }
+    return "";
+  },
+
   _renderBody() {
     if (!this._contentContainer) return;
 
@@ -194,6 +212,7 @@ export const StrategyModal = {
             <label for="strat-target-weight">Target Weight (kg)</label>
             <input type="number" id="strat-target-weight" step="0.1" min="30" max="300" value="${strategy.targetWeight}" />
             <small class="strategy-hint">Current weight: ${currentWeight.toFixed(1)} kg</small>
+            <div id="strat-target-helper">${this._buildTargetDirectionHelper(strategy, currentWeight)}</div>
           </div>
 
           <div class="strategy-field">
@@ -353,6 +372,7 @@ export const StrategyModal = {
     const finishEl = document.getElementById("strat-preview-finish");
     const macrosEl = document.getElementById("strat-preview-macros");
     const guardrailSlot = document.getElementById("strategy-guardrail-slot");
+    const targetHelperEl = document.getElementById("strat-target-helper");
 
     if (diffEl) diffEl.textContent = `${forecast.diffText} · ${forecast.pctText}`;
     if (kcalEl) {
@@ -367,6 +387,21 @@ export const StrategyModal = {
         ? `<div class="strategy-guardrail-banner">${forecast.guardrailWarning}</div>`
         : "";
     }
+    if (targetHelperEl) {
+      targetHelperEl.innerHTML = this._buildTargetDirectionHelper(progress.strategy, currentWeight);
+      this._bindQuickWeightBtn();
+    }
+  },
+
+  _bindQuickWeightBtn() {
+    this._contentContainer?.querySelector("[data-quick-weight]")?.addEventListener("click", (e) => {
+      const nextWeight = parseFloat(e.currentTarget.dataset.quickWeight);
+      if (!Number.isFinite(nextWeight)) return;
+      this._currentForm.targetWeight = nextWeight;
+      const weightInput = document.getElementById("strat-target-weight");
+      if (weightInput) weightInput.value = String(nextWeight);
+      this._refreshPreviewAndSyncedFields("strat-quick-weight");
+    });
   },
 
   _normalizeSignedRate(rawRate) {
@@ -505,5 +540,7 @@ export const StrategyModal = {
         this._renderBody();
       });
     });
+
+    this._bindQuickWeightBtn();
   },
 };

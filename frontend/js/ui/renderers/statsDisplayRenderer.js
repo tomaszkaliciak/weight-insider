@@ -220,17 +220,14 @@ this._renderSuggestedIntakeTarget(displayStats);
       let className = 'trend-flux';
 
       if (absFlux < 0.1) {
-        // Scale matches Trend (Balanced)
-        message = `Scale matches Trend.<br><small>Perfectly aligned.</small>`;
-        className += ' flux-neutral'; // Need to add CSS for this if desired, or reuse existing
+        message = "Aligned with trend";
+        className += " flux-neutral";
       } else if (flux > 0) {
-        // Scale is higher than trend (Water retention, inflammation, etc.)
-        message = `Scale is <strong>+${flux.toFixed(1)}kg</strong> over Trend.<br><small>Likely water fluctuation.</small>`;
-        className += ' flux-high';
+        message = `+${flux.toFixed(1)} kg over trend`;
+        className += " flux-high";
       } else {
-        // Scale is lower than trend (Whoosh, new low)
-        message = `Scale is <strong>-${absFlux.toFixed(1)}kg</strong> under Trend.<br><small>New low detected!</small>`;
-        className += ' flux-low';
+        message = `-${absFlux.toFixed(1)} kg under trend`;
+        className += " flux-low";
       }
 
       container.innerHTML = `<div class="${className}">${message}</div>`;
