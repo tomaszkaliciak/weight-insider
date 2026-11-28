@@ -24,7 +24,8 @@ export const DEFAULT_SETTINGS = {
   dietPhase: "maintenance",  // 'maintenance' | 'cut' | 'bulk'
   proteinPerKg: 2.0,          // grams per kg of body weight
   dietStyle: "balanced",     // 'balanced' | 'low_carb' | 'low_fat' | 'athletic'
-  dayType: "normal",         // 'auto' | 'normal' | 'training' | 'rest'
+  dayType: "normal",         // legacy / test compat; UI uses flat daily or weekendSurplusKcal split
+  weekendSurplusKcal: 0,     // 0 = flat same calories every day; >0 shifts Sat/Sun budget higher
   corridorKg: 0.75,          // tolerance band half-width in kg
 };
 
@@ -44,6 +45,7 @@ function sanitize(raw) {
   out.proteinPerKg = clampNum(out.proteinPerKg, 1.2, 3.5, DEFAULT_SETTINGS.proteinPerKg);
   if (!["balanced", "low_carb", "low_fat", "athletic"].includes(out.dietStyle)) out.dietStyle = DEFAULT_SETTINGS.dietStyle;
   if (!["auto", "normal", "training", "rest"].includes(out.dayType)) out.dayType = DEFAULT_SETTINGS.dayType;
+  out.weekendSurplusKcal = clampInt(out.weekendSurplusKcal, 0, 600, DEFAULT_SETTINGS.weekendSurplusKcal);
   out.corridorKg = clampNum(out.corridorKg, 0.2, 3.0, DEFAULT_SETTINGS.corridorKg);
   return out;
 }

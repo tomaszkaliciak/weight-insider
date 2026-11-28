@@ -56,6 +56,21 @@ export function computeWeeklyReviewMetrics({
   const endSMA = days[days.length - 1]?.sma ?? null;
   const smaChange = startSMA != null && endSMA != null ? endSMA - startSMA : null;
 
+  let energySum = 0;
+  let energyBalanceDays = 0;
+  days.forEach((d) => {
+    const tdee = d.adaptiveTDEE ?? d.googleFitTDEE ?? d.trendTDEE;
+    if (d.calorieIntake != null && d.calorieIntake > 0 && tdee != null && isFinite(tdee)) {
+      energySum += d.calorieIntake - tdee;
+      energyBalanceDays++;
+    }
+  });
+  const expectedWeightChange = energyBalanceDays >= 3 ? energySum / 7700 : null;
+  const estimatedWaterOffset =
+    expectedWeightChange != null && smaChange != null
+      ? smaChange - expectedWeightChange
+      : null;
+
   const processHits = calorieTargetDays;
   const processStrong = processHits >= 5;
   const scaleMovedWithGoal = isCutting
@@ -80,6 +95,9 @@ export function computeWeeklyReviewMetrics({
     calorieTargetDays,
     proteinDays,
     smaChange,
+    expectedWeightChange,
+    estimatedWaterOffset,
+    energyBalanceDays,
     weeklyRate: weeklyRate ?? null,
     processStrong,
     scaleMovedWithGoal,

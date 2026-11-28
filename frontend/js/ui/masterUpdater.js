@@ -18,8 +18,10 @@ import {
 import { CONFIG } from "../config.js";
 import { ChartInteractions } from "../interactions/chartInteractions.js";
 import * as Selectors from "../core/selectors.js";
+import { AdaptiveMacroCoach } from "../core/adaptiveMacroCoach.js";
 import { DataService } from "../core/dataService.js";
 import { VisibilityManager } from "./visibilityManager.js";
+import { syncMetricLegend } from "./chartMode.js";
 
 /**
  * Gets the calculated width and height for a specific chart's drawing area.
@@ -108,28 +110,7 @@ function _updateAnalysisRangeInputsFromFocusScale() {
 }
 
 // --- MasterUpdater Object ---
-function syncMetricLegend(chartMode) {
-  const el = document.getElementById("chart-metric-legend");
-  if (!el) return;
-  if (chartMode === "calories") {
-    el.hidden = false;
-    el.innerHTML = `
-      <span class="chart-legend-swatch chart-legend-swatch--intake"></span> Intake
-      <span class="chart-legend-swatch chart-legend-swatch--wearable"></span> Wearable
-      <span class="chart-legend-ring"></span> Ring = large disagreement
-    `;
-  } else if (chartMode === "tdee") {
-    el.hidden = false;
-    el.innerHTML = `
-      <span class="chart-legend-swatch chart-legend-swatch--tdee"></span> Adaptive TDEE
-      <span class="chart-legend-swatch chart-legend-swatch--wearable"></span> Wearable
-      <span class="chart-legend-ring"></span> Ring = large disagreement
-    `;
-  } else {
-    el.hidden = true;
-    el.innerHTML = "";
-  }
-}
+// --- Focus Metric Legend Sync moved cleanly into chartMode.js ---
 
 export const MasterUpdater = {
   _isUpdating: false, // Re-entry guard flag
@@ -265,7 +246,13 @@ export const MasterUpdater = {
                 _metricUnit: "kcal",
               }))
               .filter((d) => d.value != null);
-            FocusChartUpdater.updateMetricMode(metricData, chartMode, options);
+            const targetCalories = chartMode === "calories"
+              ? (AdaptiveMacroCoach.calculatePlan(stateSnapshot)?.avgDailyCalorieTarget ?? null)
+              : null;
+            FocusChartUpdater.updateMetricMode(metricData, chartMode, {
+              ...options,
+              targetCalories,
+            });
             ui.annotationsGroup?.style("display", "none");
             ui.plateauGroup?.style("display", "none");
             ui.phaseBandGroup?.style("display", "none");
@@ -278,6 +265,7 @@ export const MasterUpdater = {
             ContextChartUpdater.updateChart(processedData);
           } else {
             ui.smaLine?.style("stroke", null).style("filter", null);
+            ui.goalLine?.style("stroke", null).style("stroke-dasharray", null).style("stroke-width", null);
             ui.metricOverlayLine?.style("display", "none").attr("d", "");
             ui.phaseBandGroup?.style("display", null);
             syncMetricLegend("weight");

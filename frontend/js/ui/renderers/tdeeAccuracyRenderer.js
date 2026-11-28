@@ -4,6 +4,7 @@
 import { StateManager } from '../../core/stateManager.js';
 import * as Selectors from '../../core/selectors.js';
 import { CONFIG } from '../../config.js';
+import { Utils } from '../../core/utils.js';
 
 /**
  * TDEE Accuracy Dashboard:
@@ -51,27 +52,56 @@ export const TdeeAccuracyRenderer = {
 
     const daysWithCalories = data.filter(d => d.calorieIntake != null);
     const daysWithTdee = data.filter(d => d.googleFitTDEE != null);
+    const lastWearableDate = daysWithTdee.length > 0 ? daysWithTdee[daysWithTdee.length - 1].date : null;
 
-    if (daysWithBoth.length < 7) {
-      return { insufficient: true, reason: 'Need at least 7 days with both calorie and TDEE data' };
+    if (daysWithCalories.length < 7) {
+      return { insufficient: true, reason: 'Need at least 7 days with logged calorie intake' };
     }
 
     // Average logged calories
     const avgLoggedCalories = daysWithCalories.reduce((s, d) => s + d.calorieIntake, 0) / daysWithCalories.length;
 
-    // Average Health Connect TDEE
-    const avgHealthConnectTdee = daysWithTdee.reduce((s, d) => s + d.googleFitTDEE, 0) / daysWithTdee.length;
-
     // Calculate "true" TDEE from actual weight change
     const weights = data.filter(d => d.value != null);
     const firstWeight = weights.length > 0 ? weights[0].value : null;
     const lastWeight = weights.length > 0 ? weights[weights.length - 1].value : null;
-    const actualWeightChange = firstWeight && lastWeight ? lastWeight - firstWeight : null;
+    const actualWeightChange = firstWeight != null && lastWeight != null ? lastWeight - firstWeight : null;
 
     // True TDEE = Avg Calories - (Weight Change in kg * KCALS_PER_KG / days)
-    const daysSpan = (data[data.length - 1].date - data[0].date) / (1000 * 60 * 60 * 24);
+    const daysSpan = data.length > 1
+      ? Math.max(1, (data[data.length - 1].date - data[0].date) / (1000 * 60 * 60 * 24))
+      : 1;
     const dailyCalorieBalance = actualWeightChange != null ? (actualWeightChange * KCALS_PER_KG) / daysSpan : 0;
     const trueTdee = avgLoggedCalories - dailyCalorieBalance;
+
+    if (daysWithBoth.length < 7) {
+      const adaptiveSamples = daysWithCalories
+        .map(d => d.adaptiveTDEE ?? stats?.avgTDEE_Adaptive ?? null)
+        .filter(v => v != null && isFinite(v));
+      const fallbackTdee = adaptiveSamples.length > 0
+        ? adaptiveSamples.reduce((s, v) => s + v, 0) / adaptiveSamples.length
+        : (stats?.avgTDEE_Adaptive ?? trueTdee);
+      const avgDailyDiff = avgLoggedCalories - fallbackTdee;
+      return {
+        insufficient: false,
+        mode: 'adaptive_only',
+        lastWearableDate,
+        avgLoggedCalories: Math.round(avgLoggedCalories),
+        avgHealthConnectTdee: Math.round(fallbackTdee),
+        trueTdee: Math.round(trueTdee),
+        tdeeError: Math.round(fallbackTdee - trueTdee),
+        tdeeAccuracy: trueTdee > 0 ? 100 - Math.abs(((fallbackTdee - trueTdee) / trueTdee) * 100) : null,
+        avgDailyDiff: Math.round(avgDailyDiff),
+        daysAnalyzed: daysWithCalories.length,
+        actualWeightChange,
+        daysSpan: Math.round(daysSpan),
+        isDeficit: avgDailyDiff < 0,
+        isSurplus: avgDailyDiff > 0,
+      };
+    }
+
+    // Average Health Connect TDEE
+    const avgHealthConnectTdee = daysWithTdee.reduce((s, d) => s + d.googleFitTDEE, 0) / daysWithTdee.length;
 
     // Accuracy of Health Connect TDEE
     const tdeeError = avgHealthConnectTdee - trueTdee;
@@ -89,6 +119,8 @@ export const TdeeAccuracyRenderer = {
 
     return {
       insufficient: false,
+      mode: 'wearable',
+      lastWearableDate,
       avgLoggedCalories: Math.round(avgLoggedCalories),
       avgHealthConnectTdee: Math.round(avgHealthConnectTdee),
       trueTdee: Math.round(trueTdee),
@@ -121,6 +153,13 @@ export const TdeeAccuracyRenderer = {
       analysis.tdeeAccuracy >= 90 ? 'good' :
         analysis.tdeeAccuracy >= 80 ? 'moderate' : 'poor';
 
+    const isAdaptiveOnly = analysis.mode === 'adaptive_only';
+    const refLabel = isAdaptiveOnly ? 'Adaptive TDEE' : 'Health Connect';
+    const accuracyTitle = isAdaptiveOnly ? 'Model Agreement' : 'Device Accuracy';
+    const noteText = isAdaptiveOnly
+      ? `Wearable expenditure data paused${analysis.lastWearableDate ? ` (${Utils.formatDateShort(analysis.lastWearableDate)})` : ''} — comparing logged intake against Adaptive TDEE (${analysis.avgHealthConnectTdee} kcal).`
+      : `Adaptive TDEE (${analysis.trueTdee} kcal) is derived from observed weight trend and logged intake rather than wearable estimates.`;
+
     this._container.innerHTML = `
       <div class="tdee-dashboard">
         <div class="tdee-main-stats">
@@ -131,8 +170,8 @@ export const TdeeAccuracyRenderer = {
             <div class="stat-unit">kcal/day</div>
           </div>
           <div class="tdee-stat-card">
-            <div class="stat-icon">DEV</div>
-            <div class="stat-label">Health Connect</div>
+            <div class="stat-icon">${isAdaptiveOnly ? 'ADP' : 'DEV'}</div>
+            <div class="stat-label">${refLabel}</div>
             <div class="stat-value">${analysis.avgHealthConnectTdee}</div>
             <div class="stat-unit">kcal/day</div>
           </div>
@@ -154,8 +193,8 @@ export const TdeeAccuracyRenderer = {
             </div>
           </div>
           <div class="analysis-card ${tdeeAccuracyClass}">
-            <div class="analysis-title">Device Accuracy
-              <span class="info-tooltip" title="Accuracy measures how closely your device's calorie estimates match your actual weight changes. Higher % means the device is more reliable for planning.">?</span>
+            <div class="analysis-title">${accuracyTitle}
+              <span class="info-tooltip" title="Measures how closely estimated expenditure matches actual weight change over the range.">?</span>
             </div>
             <div class="analysis-value">${analysis.tdeeAccuracy?.toFixed(0) || 'N/A'}%</div>
             <div class="analysis-desc">
@@ -178,7 +217,7 @@ export const TdeeAccuracyRenderer = {
         </div>
 
         <div class="tdee-tip">
-          <strong>Note:</strong> Adaptive TDEE (${analysis.trueTdee} kcal) is derived from observed weight trend and logged intake rather than wearable estimates.
+          <strong>Note:</strong> ${noteText}
         </div>
       </div>
     `;

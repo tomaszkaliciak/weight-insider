@@ -66,9 +66,15 @@ body.gruvbox-theme header {
 }
 
 @media (max-width: 900px) {
-    .preset-container {
+    .preset-container:not(.preset-container-settings) {
         display: none;
     }
+}
+
+.preset-container-settings {
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
 }
 
 .preset-select {
@@ -1259,7 +1265,7 @@ body.dark-theme .inline-feedback.error {
     top: 50% !important;
     left: 50% !important;
     transform: translate(-50%, -50%) !important;
-    z-index: 1000 !important;
+    z-index: 1261 !important;
     max-width: 90vw;
     max-height: 80vh;
     overflow: auto;
@@ -1277,7 +1283,7 @@ body.dark-theme .inline-feedback.error {
     right: 0;
     bottom: 0;
     background: rgba(0, 0, 0, 0.5);
-    z-index: 999;
+    z-index: 1260;
 }
 
 .modal-overlay.visible {
@@ -1356,7 +1362,7 @@ body.dark-theme .inline-feedback.error {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.4);
-  z-index: 900;
+  z-index: 1240;
   backdrop-filter: blur(2px);
 }
 
@@ -1372,7 +1378,7 @@ body.dark-theme .inline-feedback.error {
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
   border-left: 1px solid var(--border-color, #ddd);
   box-shadow: var(--elev-3);
-  z-index: 901;
+  z-index: 1241;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -1614,12 +1620,19 @@ body.motion-reduced * {
   color: var(--text-primary);
 }
 
+.sync-last-indicator--stale {
+  color: var(--warning-color, #d97706);
+  background: hsla(38, 90%, 50%, 0.12);
+  border: 1px solid hsla(38, 90%, 50%, 0.35);
+  font-weight: 600;
+}
+
 @media (max-width: 600px) {
   .sync-btn .sync-btn-text {
     display: none;
   }
   .sync-last-indicator {
-    max-width: 80px;
+    max-width: 118px;
     overflow: hidden;
     text-overflow: ellipsis;
   }
@@ -1652,16 +1665,16 @@ body.motion-reduced * {
 }
 
 .budget-popover {
-  position: absolute;
-  top: calc(100% + 10px);
-  right: 0;
+  position: fixed;
+  top: 66px;
+  right: 16px;
   width: 280px;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
+  border-radius: 8px;
   box-shadow: var(--elev-3);
   padding: 14px 16px;
-  z-index: 800;
+  z-index: 950;
   display: flex;
   flex-direction: column;
   gap: 10px;

@@ -1,21 +1,14 @@
 // js/ui/renderers/todayGlanceRenderer.js
-// Unified top cockpit providing Today Weight & Corridor, Energy Target + Day Type + Weekly Flex Bank,
+// Unified top cockpit providing Today Weight & Corridor, Energy Target + Weekly Flex Bank,
 // and Live Fitatu Macros, without duplicated KPI cards elsewhere on the page.
 
 import { StateManager } from "../../core/stateManager.js";
 import { AdaptiveMacroCoach } from "../../core/adaptiveMacroCoach.js";
-import { SyncController } from "../syncController.js";
 import { SettingsService } from "../../core/settingsService.js";
 import { Utils } from "../../core/utils.js";
+import { DayInspector } from "../dayInspector.js";
 import { WeeklyCheckinModal } from "../weeklyCheckinModal.js";
 import { StrategyModal } from "../strategyModal.js";
-
-const DAY_TYPES = [
-  { id: "auto", label: "Auto" },
-  { id: "normal", label: "Normal" },
-  { id: "training", label: "Training" },
-  { id: "rest", label: "Rest" },
-];
 
 const WEEK_MS = 7 * 86400000;
 
@@ -62,8 +55,6 @@ export const TodayGlanceRenderer = {
 
     const {
       plan,
-      dayType = "normal",
-      dayTypeSetting = "normal",
       dailyCalorieTarget,
       weeklyFlexBank,
       intake,
@@ -74,7 +65,6 @@ export const TodayGlanceRenderer = {
       dateString,
     } = glance;
     const settings = StateManager.getState().settings || {};
-    const lastSync = SyncController.getLastSync();
     const activeTargets = plan.activeTargets || plan.targets;
     const effectiveTarget = dailyCalorieTarget ?? plan.activeDailyCalorieTarget ?? plan.avgDailyCalorieTarget;
     const checkinDue = isCheckinDue(settings);
@@ -123,19 +113,17 @@ export const TodayGlanceRenderer = {
         ? `<span class="glance-remaining-pill positive">Remaining: ${this._formatNumber(remainingKcal)} kcal</span>`
         : `<span class="glance-remaining-pill surplus">Surplus: +${this._formatNumber(Math.abs(remainingKcal))} kcal</span>`;
 
-    let syncInfo = "";
-    if (lastSync?.timestamp) {
-      try {
-        const syncDate = new Date(lastSync.timestamp);
-        const timeStr = syncDate.toLocaleTimeString([], {
-          hour: "2-digit",
-          minute: "2-digit",
-        });
-        syncInfo = `Sync ${timeStr}`;
-      } catch {
-        syncInfo = "Synced";
-      }
+    let weightFluxBadge = "";
+    if (glance.weight != null && glance.currentSma != null) {
+      const diff = glance.weight - glance.currentSma;
+      const sign = diff > 0 ? "+" : "";
+      const fluxTone = Math.abs(diff) < 0.05 ? "neutral" : diff < 0 ? "below" : "above";
+      weightFluxBadge = `<span class="glance-weight-flux ${fluxTone}">${sign}${diff.toFixed(1)} kg vs trend</span>`;
     }
+
+    const scheduleBadge = plan.scheduleMode === "weekend_split"
+      ? `<span class="glance-schedule-badge ${plan.isWeekendToday ? "weekend" : ""}">${plan.isWeekendToday ? `Weekend (+${plan.weekendSurplusKcal})` : `Weekday (${plan.weekdayCalorieTarget})`}</span>`
+      : `<span class="glance-schedule-badge">Flat Daily</span>`;
 
     const currentWeightDisplay = glance.weight != null ? glance.weight.toFixed(1) : "—";
     const smaDisplay = glance.currentSma != null ? glance.currentSma.toFixed(1) : "—";
@@ -160,15 +148,14 @@ export const TodayGlanceRenderer = {
           <span class="glance-badge glance-badge-date">${dateDisplay}</span>
         </div>
         <div class="glance-meta">
-          ${syncInfo ? `<span class="glance-badge glance-badge-date" title="Last sync timestamp">${syncInfo}</span>` : ""}
-          <button type="button" class="glance-btn-secondary" id="glance-strategy-direct-btn" title="Configure diet phase, custom rate, and macros">
+          <button type="button" class="glance-btn-log" id="glance-log-btn" title="Log or annotate today's weight, calories, macros, and context tags">
+            + Log
+          </button>
+          <button type="button" class="glance-btn-secondary" id="glance-strategy-direct-btn" title="Configure diet phase, custom rate, and weekend schedule">
             Strategy
           </button>
           <button type="button" class="glance-btn-checkin" id="glance-checkin-btn" title="${checkinDue ? "Weekly Coach Check-In is due (7+ days)" : "Open Weekly Coach Check-In"}">
             Check-In${checkinDue ? `<span class="glance-checkin-due">Due</span>` : ""}
-          </button>
-          <button type="button" class="glance-btn-sync" id="glance-sync-btn" title="Sync latest Fitatu meals and Health Connect weight">
-            Sync
           </button>
         </div>
       </div>
@@ -179,7 +166,7 @@ export const TodayGlanceRenderer = {
         <div class="glance-col">
           <div class="glance-col-label">
             <span>Weight &amp; Corridor</span>
-            <span>7d Trend</span>
+            ${weightFluxBadge || "<span>7d Trend</span>"}
           </div>
           <div>
             <div class="glance-weight-val">
@@ -194,13 +181,8 @@ export const TodayGlanceRenderer = {
 
         <div class="glance-col">
           <div class="glance-col-label">
-            <span>Energy Target${dayTypeSetting === "auto" ? ` · Auto (${dayType})` : ""}</span>
-            <div class="glance-daytype-switch" id="glance-daytype-btns" role="group" aria-label="Day type target">
-              ${DAY_TYPES.map(
-                (dt) =>
-                  `<button type="button" class="glance-daytype-btn ${dayTypeSetting === dt.id ? "active" : ""}" data-day-type="${dt.id}">${dt.label}</button>`,
-              ).join("")}
-            </div>
+            <span>Energy Target</span>
+            ${scheduleBadge}
           </div>
           <div>
             <div class="glance-calories-header">
@@ -350,26 +332,12 @@ export const TodayGlanceRenderer = {
     document.getElementById("glance-open-strategy-btn")?.addEventListener("click", openStrategy);
     document.getElementById("glance-strategy-direct-btn")?.addEventListener("click", openStrategy);
 
-    document.getElementById("glance-sync-btn")?.addEventListener("click", () => {
-      SyncController.triggerSync();
+    document.getElementById("glance-log-btn")?.addEventListener("click", () => {
+      DayInspector.openToday();
     });
 
     document.getElementById("glance-checkin-btn")?.addEventListener("click", () => {
       WeeklyCheckinModal.open();
-    });
-
-    this._container.querySelectorAll("[data-day-type]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const dayType = btn.dataset.dayType;
-        SettingsService.save({ dayType });
-        StateManager.dispatch({
-          type: "UPDATE_SETTINGS",
-          payload: { dayType },
-        });
-        const newPlan = AdaptiveMacroCoach.calculatePlan();
-        AdaptiveMacroCoach.applyPlan(newPlan, { silent: true });
-        this._render();
-      });
     });
 
     this._container.querySelectorAll(".glance-btn-option").forEach((btn) => {

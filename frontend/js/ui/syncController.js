@@ -15,6 +15,9 @@ let _indicator = null;
 let _lastSyncData = null;
 let _isSyncing = false;
 let _timer = null;
+let _lastCheckAt = Date.now();
+const STALE_SYNC_MS = 24 * 3600 * 1000;
+const AUTO_CHECK_INTERVAL_MS = 15 * 60 * 1000;
 
 function formatRelativeTime(dateInput) {
   if (!dateInput) return "—";
@@ -48,7 +51,10 @@ function updateDisplay() {
   }
 
   const rel = formatRelativeTime(_lastSyncData.timestamp);
-  _indicator.textContent = `Synced ${rel}`;
+  const tsMs = new Date(_lastSyncData.timestamp).getTime();
+  const isStale = Number.isFinite(tsMs) && Date.now() - tsMs > STALE_SYNC_MS;
+  _indicator.textContent = isStale ? `Synced ${rel} · stale` : `Synced ${rel}`;
+  _indicator.classList.toggle("sync-last-indicator--stale", isStale);
 
   const lines = [`Last sync: ${new Date(_lastSyncData.timestamp).toLocaleString()}`];
   if (_lastSyncData.driveStatus) {
@@ -159,12 +165,32 @@ async function checkSyncStatus() {
     if (res.ok) {
       const data = await res.json();
       if (data.lastSync) {
+        const prevTs = _lastSyncData?.timestamp;
+        const nextTs = data.lastSync.timestamp;
         _lastSyncData = data.lastSync;
         updateDisplay();
+        if (prevTs && nextTs && nextTs !== prevTs) {
+          await reloadAppData();
+        }
       }
     }
   } catch {
     // If status endpoint isn't available, rely on data.json lastSync field
+  }
+}
+
+async function reloadAppData() {
+  try {
+    const fetchedRaw = await DataService.fetchData();
+    const rawDataObjects = ManualEntryService.mergeInto(fetchedRaw);
+    const mergedData = DataService.mergeRawData(rawDataObjects);
+    SettingsPanel.reprocessFromMerged(mergedData, rawDataObjects);
+    if (fetchedRaw?.lastSync) {
+      _lastSyncData = fetchedRaw.lastSync;
+      updateDisplay();
+    }
+  } catch (err) {
+    console.warn("[SyncController] Silent data refresh skipped:", err);
   }
 }
 
@@ -190,6 +216,14 @@ export const SyncController = {
 
     // Check sync status from endpoint or current raw data
     checkSyncStatus();
+
+    // Refresh silently when returning to tab after >= 15 minutes
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && Date.now() - _lastCheckAt >= AUTO_CHECK_INTERVAL_MS) {
+        _lastCheckAt = Date.now();
+        checkSyncStatus();
+      }
+    });
 
     // Ticker to update relative time ("5m ago" -> "6m ago")
     if (_timer) clearInterval(_timer);

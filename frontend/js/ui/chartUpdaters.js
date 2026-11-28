@@ -412,12 +412,27 @@ export const FocusChartUpdater = {
           <span>${mode === "calories" ? "Log calorie intake or choose a wider date range." : "Need adaptive or imported expenditure data for TDEE view."}</span>
         `);
     }
+    const DAY_MS = 86400000;
+    const curveData = mode === "calories" && valid.length
+      ? valid.map((d, idx) => {
+          const tMs = d.date.getTime();
+          let sum = 0;
+          let cnt = 0;
+          for (let j = idx; j >= 0; j--) {
+            if (tMs - valid[j].date.getTime() > 6 * DAY_MS) break;
+            sum += valid[j].value;
+            cnt++;
+          }
+          return { ...d, curveValue: cnt > 0 ? sum / cnt : d.value };
+        })
+      : valid.map((d) => ({ ...d, curveValue: d.value }));
+
     const lineGen = d3.line()
       .x((d) => scales.x(d.date))
-      .y((d) => scales.y(d.value))
+      .y((d) => scales.y(d.curveValue))
       .curve(d3.curveMonotoneX);
 
-    const path = valid.length ? lineGen(valid) : "";
+    const path = curveData.length ? lineGen(curveData) : "";
     ui.smaLine
       ?.style("display", null)
       .style("stroke", metricColor)
@@ -429,7 +444,35 @@ export const FocusChartUpdater = {
     ui.bandArea?.attr("d", "");
     ui.emaLine?.attr("d", "");
     ui.regressionLine?.attr("d", "");
-    ui.goalLine?.attr("d", "");
+
+    const xDom = scales.x.domain();
+    const targetCal = mode === "calories" ? options.targetCalories : null;
+    if (
+      targetCal != null &&
+      isFinite(targetCal) &&
+      xDom?.length === 2 &&
+      xDom[0] instanceof Date &&
+      xDom[1] instanceof Date &&
+      isFinite(scales.y(targetCal))
+    ) {
+      const targetLineGen = d3.line()
+        .x((d) => scales.x(d.date))
+        .y((d) => scales.y(d.value));
+      ui.goalLine
+        ?.style("display", null)
+        .style("stroke", "var(--primary-color)")
+        .style("stroke-width", 1.8)
+        .style("stroke-dasharray", "6 4")
+        .style("pointer-events", "none")
+        .transition(t)
+        .attr("d", targetLineGen([
+          { date: xDom[0], value: targetCal },
+          { date: xDom[1], value: targetCal },
+        ]));
+    } else {
+      ui.goalLine?.attr("d", "");
+    }
+
     ui.goalLineHit?.attr("d", "");
     ui.goalConfidenceBand?.attr("d", "");
     ui.corridorBand?.attr("d", "");

@@ -20,9 +20,17 @@ function save(entries) {
   }
 }
 
+export const CONTEXT_TAGS = [
+  "High Sodium",
+  "Refeed",
+  "Travel",
+  "Poor Sleep",
+  "Soreness",
+];
+
 export const ManualEntryService = {
   /**
-   * Returns the raw stored entries object: { "YYYY-MM-DD": { weight?, calories? } }
+   * Returns the raw stored entries object: { "YYYY-MM-DD": { weight?, calories?, protein?, carbs?, fat?, tags? } }
    */
   getAll() {
     return load();
@@ -32,16 +40,34 @@ export const ManualEntryService = {
    * Saves or updates a manual entry for the given date.
    * Fields that are null/undefined are ignored (existing values kept).
    * @param {string} dateStr - "YYYY-MM-DD"
-   * @param {{ weight?: number|null, calories?: number|null }} fields
+   * @param {{ weight?: number|null, calories?: number|null, protein?: number|null|"", carbs?: number|null|"", fat?: number|null|"", tags?: string[] }} fields
    */
   upsert(dateStr, fields) {
     const entries = load();
     if (!entries[dateStr]) entries[dateStr] = {};
-    if (fields.weight != null && !isNaN(fields.weight)) {
+    if (fields.weight != null && fields.weight !== "" && !isNaN(fields.weight)) {
       entries[dateStr].weight = Number(fields.weight);
     }
-    if (fields.calories != null && !isNaN(fields.calories)) {
+    if (fields.calories != null && fields.calories !== "" && !isNaN(fields.calories)) {
       entries[dateStr].calories = Math.round(Number(fields.calories));
+    }
+    for (const macroKey of ["protein", "carbs", "fat"]) {
+      if (fields[macroKey] === "") {
+        delete entries[dateStr][macroKey];
+      } else if (fields[macroKey] != null && !isNaN(fields[macroKey])) {
+        entries[dateStr][macroKey] = Math.round(Number(fields[macroKey]));
+      }
+    }
+    if (Array.isArray(fields.tags)) {
+      const cleanTags = [...new Set(fields.tags.map((t) => String(t).trim()).filter(Boolean))];
+      if (cleanTags.length > 0) {
+        entries[dateStr].tags = cleanTags;
+      } else {
+        delete entries[dateStr].tags;
+      }
+    }
+    if (Object.keys(entries[dateStr]).length === 0) {
+      delete entries[dateStr];
     }
     save(entries);
   },
@@ -71,13 +97,30 @@ export const ManualEntryService = {
     // Ensure the maps exist
     merged.weights = { ...merged.weights };
     merged.calorieIntake = { ...merged.calorieIntake };
+    merged.macroProtein = { ...(merged.macroProtein || merged.protein || {}) };
+    merged.macroCarbs = { ...(merged.macroCarbs || merged.carbs || {}) };
+    merged.macroFat = { ...(merged.macroFat || merged.fat || {}) };
+    merged.contextTags = { ...(merged.contextTags || {}) };
 
-    for (const [dateStr, { weight, calories }] of Object.entries(entries)) {
-      if (weight != null) {
-        merged.weights[dateStr] = weight;
+    for (const [dateStr, entry] of Object.entries(entries)) {
+      if (!entry || typeof entry !== "object") continue;
+      if (entry.weight != null) {
+        merged.weights[dateStr] = entry.weight;
       }
-      if (calories != null) {
-        merged.calorieIntake[dateStr] = calories;
+      if (entry.calories != null) {
+        merged.calorieIntake[dateStr] = entry.calories;
+      }
+      if (entry.protein != null) {
+        merged.macroProtein[dateStr] = entry.protein;
+      }
+      if (entry.carbs != null) {
+        merged.macroCarbs[dateStr] = entry.carbs;
+      }
+      if (entry.fat != null) {
+        merged.macroFat[dateStr] = entry.fat;
+      }
+      if (Array.isArray(entry.tags) && entry.tags.length > 0) {
+        merged.contextTags[dateStr] = [...entry.tags];
       }
     }
 

@@ -4,7 +4,8 @@ import { StateManager, ActionTypes } from "../core/stateManager.js";
 import * as Selectors from "../core/selectors.js";
 import { Utils } from "../core/utils.js";
 import { UnitFormatter } from "../core/unitFormatter.js";
-import { ManualEntryService } from "../core/manualEntryService.js";
+import { ManualEntryService, CONTEXT_TAGS } from "../core/manualEntryService.js";
+import { AdaptiveMacroCoach } from "../core/adaptiveMacroCoach.js";
 import { AnnotationManager } from "../core/annotationManager.js";
 import { DataService } from "../core/dataService.js";
 import { SettingsPanel } from "./settingsPanel.js";
@@ -91,25 +92,39 @@ function render(day) {
   const outlier = day.isOutlier ? explainOutlier(day, avgCalories) : null;
   const manual = ManualEntryService.getAll()[dateStr] || {};
   const disagreeKcal = tdeeDisagreementKcal(day);
+  const dailyTarget = AdaptiveMacroCoach.calculatePlan(StateManager.getState())?.avgDailyCalorieTarget ?? null;
+  const selectedTags = Array.isArray(manual.tags)
+    ? manual.tags
+    : (Array.isArray(day.tags) ? day.tags : []);
+  const hasMacroOverrides = manual.protein != null || manual.carbs != null || manual.fat != null;
 
   const rows = [
     ["Weight", day.value != null ? `${UnitFormatter.formatWeight(day.value, 1)} ${unit}` : "—"],
     ["SMA", day.sma != null ? `${UnitFormatter.formatWeight(day.sma, 1)} ${unit}` : "—"],
     ["Calories", fmt(day.calorieIntake, 0, "—") + (day.calorieIntake != null ? " kcal" : "")],
+  ];
+  if (day.calorieIntake != null && dailyTarget != null && dailyTarget > 0) {
+    const delta = day.calorieIntake - dailyTarget;
+    const sign = delta > 0 ? "+" : "";
+    const pct = Math.round((day.calorieIntake / dailyTarget) * 100);
+    rows.push(["vs Strategy Target", `${sign}${Math.round(delta)} kcal (${pct}%)`]);
+  }
+  rows.push(
     ["Wearable TDEE", fmt(day.googleFitTDEE, 0, "—") + (day.googleFitTDEE != null ? " kcal" : "")],
     ["Adaptive TDEE", fmt(day.adaptiveTDEE, 0, "—") + (day.adaptiveTDEE != null ? " kcal" : "")],
     ["Protein", fmt(day.protein, 0, "—") + (day.protein != null ? " g" : "")],
     ["Carbs", fmt(day.carbs, 0, "—") + (day.carbs != null ? " g" : "")],
     ["Fat", fmt(day.fat, 0, "—") + (day.fat != null ? " g" : "")],
     ["Fiber", fmt(day.fiber, 0, "—") + (day.fiber != null ? " g" : "")],
-  ];
+  );
 
   if (hasTdeeDisagreement(day) && disagreeKcal != null) {
     const sign = disagreeKcal > 0 ? "+" : "";
     rows.push(["Wearable vs adaptive", `${sign}${Math.round(disagreeKcal)} kcal`]);
   }
-  if (day.workoutCount != null) rows.push(["Workouts", String(day.workoutCount)]);
-  if (day.isRestDay) rows.push(["Rest day", "Yes"]);
+  if (selectedTags.length > 0) {
+    rows.push(["Context tags", selectedTags.join(", ")]);
+  }
   if (day._skeleton) {
     rows.unshift(["Status", "No processed row yet — save to log this day."]);
   }
@@ -133,6 +148,32 @@ function render(day) {
         <input type="number" id="di-calories" step="1" min="0" max="20000"
           value="${manual.calories != null ? manual.calories : (day.calorieIntake ?? "")}">
       </label>
+      <div class="di-field-group">
+        <span class="di-field-label">Context Tags</span>
+        <div class="di-tag-chips" id="di-tag-chips">
+          ${CONTEXT_TAGS.map((tag) => {
+            const active = selectedTags.includes(tag);
+            return `<button type="button" class="di-tag-chip ${active ? "active" : ""}" data-di-tag="${tag}" aria-pressed="${active}">${tag}</button>`;
+          }).join("")}
+        </div>
+      </div>
+      <details class="di-macros-details" ${hasMacroOverrides ? "open" : ""}>
+        <summary>Edit macros (P / C / F)</summary>
+        <div class="di-macros-grid">
+          <label>Protein (g)
+            <input type="number" id="di-protein" step="1" min="0" max="1000"
+              value="${manual.protein != null ? manual.protein : (day.protein != null ? Math.round(day.protein) : "")}">
+          </label>
+          <label>Carbs (g)
+            <input type="number" id="di-carbs" step="1" min="0" max="1500"
+              value="${manual.carbs != null ? manual.carbs : (day.carbs != null ? Math.round(day.carbs) : "")}">
+          </label>
+          <label>Fat (g)
+            <input type="number" id="di-fat" step="1" min="0" max="500"
+              value="${manual.fat != null ? manual.fat : (day.fat != null ? Math.round(day.fat) : "")}">
+          </label>
+        </div>
+      </details>
       <label>Note
         <textarea id="di-note" rows="3" maxlength="280">${anno?.text ? anno.text.replace(/</g, "&lt;") : ""}</textarea>
       </label>
@@ -140,6 +181,14 @@ function render(day) {
       <button type="submit" class="btn-primary">Save day</button>
     </form>
   `;
+
+  _body.querySelectorAll(".di-tag-chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const next = !btn.classList.contains("active");
+      btn.classList.toggle("active", next);
+      btn.setAttribute("aria-pressed", String(next));
+    });
+  });
 
   document.getElementById("day-inspector-form")?.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -152,14 +201,43 @@ async function saveCurrent() {
   const dateStr = Utils.formatDate(_currentDate);
   const weightVal = parseFloat(document.getElementById("di-weight")?.value);
   const calVal = parseFloat(document.getElementById("di-calories")?.value);
+  const proRaw = document.getElementById("di-protein")?.value?.trim() ?? "";
+  const carbRaw = document.getElementById("di-carbs")?.value?.trim() ?? "";
+  const fatRaw = document.getElementById("di-fat")?.value?.trim() ?? "";
   const note = document.getElementById("di-note")?.value ?? "";
+  const selectedTags = Array.from(
+    document.querySelectorAll("#di-tag-chips .di-tag-chip.active"),
+  ).map((btn) => btn.dataset.diTag).filter(Boolean);
 
   const hasWeight = !isNaN(weightVal) && weightVal > 0;
   const hasCalories = !isNaN(calVal) && calVal >= 0;
-  if (hasWeight || hasCalories) {
+  const existingManual = ManualEntryService.getAll()[dateStr] || {};
+  const parseMacro = (raw, key) => {
+    if (raw === "") return existingManual[key] != null ? "" : null;
+    const n = parseFloat(raw);
+    return !isNaN(n) && n >= 0 ? n : null;
+  };
+  const proteinVal = parseMacro(proRaw, "protein");
+  const carbsVal = parseMacro(carbRaw, "carbs");
+  const fatVal = parseMacro(fatRaw, "fat");
+  const tagsChanged = JSON.stringify(selectedTags) !== JSON.stringify(existingManual.tags || []);
+
+  if (
+    hasWeight ||
+    hasCalories ||
+    proteinVal !== null ||
+    carbsVal !== null ||
+    fatVal !== null ||
+    tagsChanged ||
+    selectedTags.length > 0
+  ) {
     ManualEntryService.upsert(dateStr, {
       weight: hasWeight ? UnitFormatter.toKg(weightVal) : null,
       calories: hasCalories ? calVal : null,
+      protein: proteinVal,
+      carbs: carbsVal,
+      fat: fatVal,
+      tags: selectedTags,
     });
   }
 

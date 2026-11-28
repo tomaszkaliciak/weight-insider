@@ -149,17 +149,54 @@ export const EventHandlers = {
       );
     });
 
+    const customRangeToggle = document.getElementById("chart-custom-range-toggle");
+    const customRangePanel = document.getElementById("chart-custom-range-panel");
     const trendToggle = document.getElementById("chart-trendlines-toggle");
     const trendPanel = document.getElementById("chart-trendlines-panel");
-    trendToggle?.addEventListener("click", () => {
+
+    customRangeToggle?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!customRangePanel) return;
+      const open = customRangePanel.hidden;
+      customRangePanel.hidden = !open;
+      customRangeToggle.setAttribute("aria-expanded", String(open));
+      if (open && trendPanel && !trendPanel.hidden) {
+        trendPanel.hidden = true;
+        trendToggle?.setAttribute("aria-expanded", "false");
+      }
+    });
+
+    trendToggle?.addEventListener("click", (e) => {
+      e.stopPropagation();
       if (!trendPanel) return;
       const open = trendPanel.hidden;
       trendPanel.hidden = !open;
       trendToggle.setAttribute("aria-expanded", String(open));
+      if (open && customRangePanel && !customRangePanel.hidden) {
+        customRangePanel.hidden = true;
+        customRangeToggle?.setAttribute("aria-expanded", "false");
+      }
+    });
+
+    document.getElementById("updateAnalysisRange")?.addEventListener("click", () => {
+      if (customRangePanel) {
+        customRangePanel.hidden = true;
+        customRangeToggle?.setAttribute("aria-expanded", "false");
+      }
+    });
+
+    document.addEventListener("click", (e) => {
+      if (customRangePanel && !customRangePanel.hidden && !e.target.closest(".chart-custom-range-wrap")) {
+        customRangePanel.hidden = true;
+        customRangeToggle?.setAttribute("aria-expanded", "false");
+      }
+      if (trendPanel && !trendPanel.hidden && !e.target.closest(".chart-trendlines-wrap")) {
+        trendPanel.hidden = true;
+        trendToggle?.setAttribute("aria-expanded", "false");
+      }
     });
     d3.selectAll('.chart-mode-btn[data-chart-mode]').on('click', function () {
       const chartMode = setChartMode(this.getAttribute('data-chart-mode') || 'weight');
-      MasterUpdater.updateAllCharts({ isInteractive: false, kind: "discrete" });
       Utils.showStatusMessage(
         chartMode === 'weight' ? 'Showing weight trend.' : `Showing ${chartMode === 'tdee' ? 'TDEE' : 'calories'} over time.`,
         "info",

@@ -134,6 +134,32 @@ export const WeeklyCheckinModal = {
         ? `<span class="checkin-diff-badge">+${diff} kcal/day</span>`
         : `<span class="checkin-diff-badge neg">${diff} kcal/day</span>`;
 
+    const WEEKDAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const targetKcal = evalData.currentTargets?.calories ?? null;
+    const daysDetail = Array.isArray(evalData.last7DaysDetail) ? evalData.last7DaysDetail : [];
+    const stripHtml = daysDetail.length > 0
+      ? `<div class="checkin-week-strip" aria-label="Last 7 days breakdown">
+          ${daysDetail.map((d) => {
+            const dt = new Date(`${d.dateString}T00:00:00`);
+            const dayLabel = isNaN(dt.getTime()) ? d.dateString.slice(5) : `${WEEKDAY_NAMES[dt.getDay()]} ${dt.getDate()}`;
+            let tone = 'empty';
+            if (d.excluded) tone = 'excluded';
+            else if (d.calories != null && targetKcal) {
+              tone = d.calories > targetKcal * 1.1 ? 'over' : 'on';
+            } else if (d.calories != null) {
+              tone = 'on';
+            }
+            const calStr = d.calories != null ? `${d.calories.toLocaleString()} kcal` : 'No kcal';
+            const wtStr = d.weight != null ? `${d.weight.toFixed(1)} kg` : '—';
+            return `<div class="checkin-day-pill ${tone}" title="${d.dateString}: ${calStr}, ${wtStr}${d.excluded ? ' (excluded partial day)' : ''}">
+              <span class="checkin-day-name">${dayLabel}${d.excluded ? ' *' : ''}</span>
+              <span class="checkin-day-cal">${d.calories != null ? d.calories.toLocaleString() : '—'}</span>
+              <span class="checkin-day-wt">${wtStr}</span>
+            </div>`;
+          }).join('')}
+        </div>`
+      : '';
+
     this._contentContainer.innerHTML = `
       <!-- 3-KPI Overview -->
       <div class="checkin-kpi-grid">
@@ -155,6 +181,8 @@ export const WeeklyCheckinModal = {
           <div class="checkin-kpi-sub">Phase: ${phaseName}</div>
         </div>
       </div>
+
+      ${stripHtml}
 
       <!-- Coach Verdict Box -->
       <div class="checkin-verdict-box ${evalData.status}">

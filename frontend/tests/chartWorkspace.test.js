@@ -129,6 +129,9 @@ describe('computeWeeklyReviewMetrics', () => {
         expect(metrics.calorieTargetDays).toBe(7);
         expect(metrics.proteinDays).toBe(6);
         expect(metrics.smaChange).toBeCloseTo(-0.6, 5);
+        expect(metrics.expectedWeightChange).toBeCloseTo(-2700 / 7700, 4);
+        expect(metrics.estimatedWaterOffset).toBeCloseTo(-0.6 - (-2700 / 7700), 4);
+        expect(metrics.energyBalanceDays).toBe(7);
         expect(metrics.verdict).toMatch(/Process hit/);
     });
 });

@@ -19,8 +19,8 @@
 }
 
 .tdee-stat-card.highlight {
-    background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
-    color: white;
+    background: linear-gradient(135deg, var(--primary-color-darker, var(--primary-color)), var(--primary-color));
+    color: #ffffff;
 }
 
 .tdee-stat-card .stat-icon {
@@ -35,7 +35,7 @@
 }
 
 .tdee-stat-card.highlight .stat-label {
-    color: rgba(255, 255, 255, 0.8);
+    color: rgba(255, 255, 255, 0.85);
 }
 
 .tdee-stat-card .stat-value {
@@ -46,6 +46,10 @@
 .tdee-stat-card .stat-unit {
     font-size: 0.7rem;
     color: var(--text-muted);
+}
+
+.tdee-stat-card.highlight .stat-unit {
+    color: rgba(255, 255, 255, 0.85);
 }
 
 .tdee-analysis {
@@ -269,7 +273,7 @@
     padding: 14px;
     background: var(--panel-bg);
     border-radius: 8px;
-    border-left: 4px solid var(--accent-primary);
+    border-left: 4px solid var(--primary-color);
 }
 
 .day-detail.hidden {
@@ -344,6 +348,28 @@
 .day-health-markers .marker {
     font-size: 8px;
     opacity: 0.8;
+}
+
+.day-health-markers .marker.tag-dot {
+    color: var(--primary-color);
+    font-weight: 700;
+    opacity: 1;
+}
+
+.day-detail-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.day-detail-tag {
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: hsla(var(--hue-primary), 60%, 55%, 0.12);
+    border: 1px solid hsla(var(--hue-primary), 60%, 55%, 0.3);
+    color: var(--primary-color);
 }
 
 .day-health-status {
@@ -789,7 +815,7 @@
 .plan-stat .stat-value {
     font-size: 1.5rem;
     font-weight: 700;
-    color: var(--accent-primary);
+    color: var(--primary-color);
 }
 
 .plan-stat .stat-label {
@@ -992,7 +1018,7 @@
 }
 
 .rate-card.active {
-    border-color: var(--accent-primary);
+    border-color: var(--primary-color);
 }
 
 .card-header {
@@ -1003,7 +1029,7 @@
 .rate-range .optimal {
     font-size: 1.3rem;
     font-weight: 700;
-    color: var(--accent-primary);
+    color: var(--primary-color);
 }
 
 .rate-range .range {

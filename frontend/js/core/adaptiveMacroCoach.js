@@ -100,14 +100,30 @@ export const AdaptiveMacroCoach = {
     const dayType = dayTypeSetting === 'auto'
       ? this._resolveAutoDayType(Selectors.selectProcessedData(state) || [])
       : dayTypeSetting;
-    const activeDailyCalorieTarget = dayType === 'training'
-      ? trainingTargetKcal
-      : dayType === 'rest'
-        ? restTargetKcal
-        : avgDailyCalorieTarget;
+
+    const weekendSurplusKcal = Math.max(0, Math.min(600, Math.round(parseFloat(settings.weekendSurplusKcal) || 0)));
+    const scheduleMode = weekendSurplusKcal > 0 ? 'weekend_split' : 'flat';
+    const weekdayCalorieTarget = scheduleMode === 'weekend_split'
+      ? Math.max(1200, Math.round(avgDailyCalorieTarget - (weekendSurplusKcal * 2) / 5))
+      : avgDailyCalorieTarget;
+    const weekendCalorieTarget = scheduleMode === 'weekend_split'
+      ? Math.round(avgDailyCalorieTarget + weekendSurplusKcal)
+      : avgDailyCalorieTarget;
+    const refDay = (state.asOfDate instanceof Date ? state.asOfDate : new Date()).getDay();
+    const isWeekendToday = refDay === 0 || refDay === 6;
+
+    let activeDailyCalorieTarget = avgDailyCalorieTarget;
+    if (dayType === 'training') {
+      activeDailyCalorieTarget = trainingTargetKcal;
+    } else if (dayType === 'rest') {
+      activeDailyCalorieTarget = restTargetKcal;
+    } else if (scheduleMode === 'weekend_split') {
+      activeDailyCalorieTarget = isWeekendToday ? weekendCalorieTarget : weekdayCalorieTarget;
+    }
+    const deltaCarbs = Math.round((activeDailyCalorieTarget - avgDailyCalorieTarget) / 4);
     const activeTargets = {
       protein: proteinGrams,
-      carbs: dayType === 'training' ? trainingCarbGrams : dayType === 'rest' ? restCarbGrams : carbGrams,
+      carbs: Math.max(25, carbGrams + deltaCarbs),
       fat: fatGrams,
       fiber: fiberGrams,
     };
@@ -117,6 +133,11 @@ export const AdaptiveMacroCoach = {
       dietStyle,
       dayType,
       dayTypeSetting,
+      scheduleMode,
+      weekendSurplusKcal,
+      isWeekendToday,
+      weekdayCalorieTarget,
+      weekendCalorieTarget,
       proteinPerKg,
       avgDailyCalorieTarget,
       activeDailyCalorieTarget,

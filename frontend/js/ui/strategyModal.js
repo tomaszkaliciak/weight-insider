@@ -8,6 +8,7 @@ import * as Selectors from "../core/selectors.js";
 const CUT_PRESETS = [-0.25, -0.5, -0.75, -1.0];
 const BULK_PRESETS = [0.15, 0.25, 0.35, 0.5];
 const CORRIDOR_PRESETS = [0.5, 0.75, 1.0];
+const WEEKEND_SURPLUS_PRESETS = [0, 200, 300, 400];
 
 function roundTo(val, decimals = 2) {
   const factor = 10 ** decimals;
@@ -127,6 +128,9 @@ export const StrategyModal = {
     const {
       strategy,
       dailyCalorieTarget,
+      weekdayCalorieTarget,
+      weekendCalorieTarget,
+      weekendSurplusKcal,
       dailyDeficitOrSurplus,
       projectedFinishDate,
       daysRemaining,
@@ -155,6 +159,9 @@ export const StrategyModal = {
 
     return {
       dailyCalorieTarget,
+      weekdayCalorieTarget,
+      weekendCalorieTarget,
+      weekendSurplusKcal: weekendSurplusKcal ?? 0,
       finishText,
       diffText,
       pctText,
@@ -268,7 +275,7 @@ export const StrategyModal = {
       </div>
 
       <div class="strategy-section">
-        <div class="strategy-section-title">2. Macronutrient Strategy</div>
+        <div class="strategy-section-title">2. Macronutrient &amp; Schedule Strategy</div>
         <div class="strategy-row">
           <div class="strategy-field">
             <label>Protein Target (g per kg)</label>
@@ -287,6 +294,25 @@ export const StrategyModal = {
               <button type="button" class="strategy-preset-btn ${strategy.dietStyle === "athletic" ? "active" : ""}" data-style="athletic">High Carb (20% F)</button>
             </div>
           </div>
+        </div>
+
+        <div class="strategy-field">
+          <label for="strat-weekend-surplus">Weekly Calorie Distribution</label>
+          <div class="strategy-preset-row">
+            <div class="strategy-preset-group">
+              ${WEEKEND_SURPLUS_PRESETS.map((kcal) => {
+                const active = Math.abs(forecast.weekendSurplusKcal - kcal) < 1;
+                const label = kcal === 0 ? "Flat Daily" : `+${kcal} Sat–Sun`;
+                return `<button type="button" class="strategy-preset-btn ${active ? "active" : ""}" data-weekend-surplus="${kcal}">${label}</button>`;
+              }).join("")}
+            </div>
+            <input type="number" id="strat-weekend-surplus" class="strategy-compact-input" step="50" min="0" max="600" value="${forecast.weekendSurplusKcal}" aria-label="Weekend calorie boost" />
+          </div>
+          <small class="strategy-hint" id="strat-schedule-hint">
+            ${forecast.weekendSurplusKcal > 0
+              ? `Mon–Fri: ${forecast.weekdayCalorieTarget.toLocaleString()} kcal · Sat–Sun: ${forecast.weekendCalorieTarget.toLocaleString()} kcal (same weekly average)`
+              : "Flat calorie target every day (Mon–Sun)."}
+          </small>
         </div>
       </div>
 
@@ -307,7 +333,10 @@ export const StrategyModal = {
         <div class="strategy-preview-metrics">
           <div class="strategy-preview-item">
             <div class="label">Daily Calorie Target</div>
-            <div class="val" id="strat-preview-kcal">${forecast.dailyCalorieTarget.toLocaleString()} <span class="unit">kcal</span></div>
+            <div class="val" id="strat-preview-kcal">
+              ${forecast.dailyCalorieTarget.toLocaleString()} <span class="unit">${forecast.weekendSurplusKcal > 0 ? "kcal avg" : "kcal"}</span>
+              ${forecast.weekendSurplusKcal > 0 ? `<div class="strategy-preview-sub">M–F ${forecast.weekdayCalorieTarget.toLocaleString()} · S–S ${forecast.weekendCalorieTarget.toLocaleString()}</div>` : ""}
+            </div>
           </div>
 
           <div class="strategy-preview-item">
@@ -340,6 +369,7 @@ export const StrategyModal = {
     const deltaEl = document.getElementById("strat-daily-delta");
     const dateEl = document.getElementById("strat-target-date");
     const corridorEl = document.getElementById("strat-corridor");
+    const weekendEl = document.getElementById("strat-weekend-surplus");
 
     if (rateKgEl && sourceId !== "strat-rate-kg") {
       rateKgEl.value = String(roundTo(rate, 2));
@@ -356,6 +386,9 @@ export const StrategyModal = {
     if (corridorEl && sourceId !== "strat-corridor") {
       corridorEl.value = String(roundTo(progress.strategy.corridor ?? 0.75, 2));
     }
+    if (weekendEl && sourceId !== "strat-weekend-surplus") {
+      weekendEl.value = String(forecast.weekendSurplusKcal);
+    }
 
     this._contentContainer.querySelectorAll("[data-rate]").forEach((btn) => {
       btn.classList.toggle("active", Math.abs(rate - parseFloat(btn.dataset.rate)) < 0.005);
@@ -366,9 +399,16 @@ export const StrategyModal = {
         Math.abs((progress.strategy.corridor ?? 0.75) - parseFloat(btn.dataset.corridor)) < 0.01,
       );
     });
+    this._contentContainer.querySelectorAll("[data-weekend-surplus]").forEach((btn) => {
+      btn.classList.toggle(
+        "active",
+        Math.abs(forecast.weekendSurplusKcal - parseFloat(btn.dataset.weekendSurplus)) < 1,
+      );
+    });
 
     const diffEl = document.getElementById("strat-preview-diff");
     const kcalEl = document.getElementById("strat-preview-kcal");
+    const scheduleHintEl = document.getElementById("strat-schedule-hint");
     const finishEl = document.getElementById("strat-preview-finish");
     const macrosEl = document.getElementById("strat-preview-macros");
     const guardrailSlot = document.getElementById("strategy-guardrail-slot");
@@ -376,7 +416,17 @@ export const StrategyModal = {
 
     if (diffEl) diffEl.textContent = `${forecast.diffText} · ${forecast.pctText}`;
     if (kcalEl) {
-      kcalEl.innerHTML = `${forecast.dailyCalorieTarget.toLocaleString()} <span class="unit">kcal</span>`;
+      kcalEl.innerHTML = `${forecast.dailyCalorieTarget.toLocaleString()} <span class="unit">${forecast.weekendSurplusKcal > 0 ? "kcal avg" : "kcal"}</span>${
+        forecast.weekendSurplusKcal > 0
+          ? `<div class="strategy-preview-sub">M–F ${forecast.weekdayCalorieTarget.toLocaleString()} · S–S ${forecast.weekendCalorieTarget.toLocaleString()}</div>`
+          : ""
+      }`;
+    }
+    if (scheduleHintEl) {
+      scheduleHintEl.textContent =
+        forecast.weekendSurplusKcal > 0
+          ? `Mon–Fri: ${forecast.weekdayCalorieTarget.toLocaleString()} kcal · Sat–Sun: ${forecast.weekendCalorieTarget.toLocaleString()} kcal (same weekly average)`
+          : "Flat calorie target every day (Mon–Sun).";
     }
     if (finishEl) finishEl.textContent = forecast.finishText;
     if (macrosEl) {
@@ -539,6 +589,22 @@ export const StrategyModal = {
         this._currentForm.dietStyle = btn.dataset.style;
         this._renderBody();
       });
+    });
+
+    this._contentContainer.querySelectorAll("[data-weekend-surplus]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        this._currentForm.weekendSurplusKcal = parseInt(btn.dataset.weekendSurplus, 10) || 0;
+        this._refreshPreviewAndSyncedFields("preset-weekend-surplus");
+      });
+    });
+
+    const weekendInput = document.getElementById("strat-weekend-surplus");
+    weekendInput?.addEventListener("input", (e) => {
+      const val = parseInt(e.target.value, 10);
+      if (Number.isFinite(val) && val >= 0 && val <= 600) {
+        this._currentForm.weekendSurplusKcal = val;
+        this._refreshPreviewAndSyncedFields("strat-weekend-surplus");
+      }
     });
 
     this._bindQuickWeightBtn();

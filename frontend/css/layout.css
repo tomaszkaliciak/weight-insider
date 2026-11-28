@@ -39,8 +39,12 @@ body {
         color var(--transition-speed) var(--transition-ease);
 }
 
-/* Ensure main content sits cleanly in normal stacking order */
-body > header,
+/* Ensure header popovers sit above main dashboard content */
+body > header {
+    position: relative;
+    z-index: 200;
+}
+
 body > main,
 body > #status-message {
     position: relative;

@@ -232,11 +232,13 @@ button.hub-metric {
     margin-bottom: 0;
 }
 
-.chart-trendlines-wrap {
+.chart-trendlines-wrap,
+.chart-custom-range-wrap {
     position: relative;
 }
 
-.chart-trendlines-panel {
+.chart-trendlines-panel,
+.chart-custom-range-panel {
     position: absolute;
     top: calc(100% + 8px);
     right: 0;
@@ -247,6 +249,12 @@ button.hub-metric {
     border: 1px solid var(--border-color);
     border-radius: var(--radius-lg);
     box-shadow: var(--elev-3);
+}
+
+.chart-custom-range-panel {
+    left: 0;
+    right: auto;
+    min-width: 310px;
 }
 
 @media (max-width: 768px) {
@@ -357,6 +365,10 @@ button.hub-metric {
     color: var(--text-muted);
 }
 
+.chart-metric-legend[hidden] {
+    display: none !important;
+}
+
 .chart-legend-swatch {
     display: inline-block;
     width: 14px;
@@ -371,6 +383,11 @@ button.hub-metric {
 .chart-legend-swatch--wearable {
     background: transparent;
     border-top: 2px dashed var(--secondary-color);
+    height: 0;
+}
+.chart-legend-swatch--target {
+    background: transparent;
+    border-top: 2px dashed var(--primary-color);
     height: 0;
 }
 
@@ -446,7 +463,7 @@ button.hub-metric.stat-explain-btn {
     position: fixed;
     inset: 0;
     background: hsla(228, 30%, 6%, 0.46);
-    z-index: 910;
+    z-index: 1250;
 }
 
 .day-inspector-overlay[hidden],
@@ -463,7 +480,7 @@ button.hub-metric.stat-explain-btn {
     background: var(--bg-card);
     border-left: 1px solid var(--border-color);
     box-shadow: var(--elev-3);
-    z-index: 911;
+    z-index: 1251;
     display: flex;
     flex-direction: column;
 }
@@ -535,6 +552,68 @@ button.hub-metric.stat-explain-btn {
     font-size: 0.85rem;
     color: var(--text-secondary);
     margin: 0 0 14px;
+}
+
+.di-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.di-field-label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.di-tag-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.di-tag-chip {
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.di-tag-chip:hover {
+    border-color: var(--primary-color);
+    color: var(--text-primary);
+}
+
+.di-tag-chip.active {
+    background: var(--primary-color);
+    border-color: var(--primary-color);
+    color: var(--text-on-primary, #ffffff);
+}
+
+.di-macros-details {
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 8px 10px;
+    background: var(--panel-bg);
+}
+
+.di-macros-details > summary {
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.di-macros-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 8px;
 }
 
 .settings-widget-list {
@@ -631,7 +710,8 @@ button.hub-metric.stat-explain-btn {
     font-weight: 600;
 }
 
-.goal-whatif-details {
+.goal-whatif-details,
+.goal-quick-edit {
     margin-top: 10px;
     border: 1px solid var(--border-color);
     border-radius: 6px;
@@ -639,7 +719,8 @@ button.hub-metric.stat-explain-btn {
     padding: 6px 10px;
 }
 
-.goal-whatif-details > summary {
+.goal-whatif-details > summary,
+.goal-quick-edit > summary {
     cursor: pointer;
     font-size: 0.78rem;
     font-weight: 600;
@@ -647,24 +728,31 @@ button.hub-metric.stat-explain-btn {
     user-select: none;
 }
 
-.goal-whatif-details[open] > summary {
+.goal-whatif-details[open] > summary,
+.goal-quick-edit[open] > summary {
     margin-bottom: 8px;
     color: var(--text-primary);
 }
 
+.goal-quick-edit .goal-form-inline {
+    margin-top: 4px;
+}
+
 /* Remove decorative preset chrome inside header when cramped */
 @media (max-width: 768px) {
-    .workspace-tabs {
-        overflow-x: auto;
-        scrollbar-width: none;
+    body {
+        padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
     }
 
-    .workspace-tab-btn {
-        white-space: nowrap;
-        flex: 1 1 0;
+    .workspace-tabs {
+        display: none;
+    }
+
+    .chart-custom-range-panel {
+        position: static;
+        width: 100%;
         min-width: 0;
-        padding: 6px 8px;
-        font-size: 0.76rem;
-        text-align: center;
+        margin-top: 8px;
+        box-shadow: none;
     }
 }

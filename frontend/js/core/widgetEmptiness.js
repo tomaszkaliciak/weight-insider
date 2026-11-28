@@ -42,7 +42,7 @@ export function emptyWidgetIds(state = {}) {
     if (cond && !NEVER_AUTO_HIDE.has(id)) empty.push(id);
   };
 
-  hide("tdee-accuracy-card", nf < 7 || gfitIntake < 7);
+  hide("tdee-accuracy-card", nf < 7 || (gfitIntake < 7 && intakeTdee < 7));
   hide("tdee-reconcile-card", gfitIntake < 3);
   hide("correlation-matrix-card", nf < 10);
   hide("scatter-card", nf < 10);

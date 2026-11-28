@@ -135,6 +135,24 @@ export const WeeklyCheckinService = {
     const history = this.getHistory();
     const lastCheckin = history.length > 0 ? history[0] : null;
 
+    const last7DaysDetail = last7Days.map((d) => ({
+      dateString: d.dateString,
+      calories: d.calorieIntake != null ? Math.round(d.calorieIntake) : null,
+      weight: d.value != null ? Math.round(d.value * 10) / 10 : null,
+      excluded: false,
+    }));
+    if (excludedPartialToday) {
+      const todayEntry = processedData.find((d) => d.dateString === todayStr);
+      if (todayEntry) {
+        last7DaysDetail.push({
+          dateString: todayEntry.dateString,
+          calories: todayEntry.calorieIntake != null ? Math.round(todayEntry.calorieIntake) : null,
+          weight: todayEntry.value != null ? Math.round(todayEntry.value * 10) / 10 : null,
+          excluded: true,
+        });
+      }
+    }
+
     return {
       timestamp: new Date().toISOString(),
       phase,
@@ -146,6 +164,7 @@ export const WeeklyCheckinService = {
       avgIntake,
       loggedDaysCount,
       excludedPartialToday,
+      last7DaysDetail,
       status,
       adjustmentKcal,
       actionTitle,

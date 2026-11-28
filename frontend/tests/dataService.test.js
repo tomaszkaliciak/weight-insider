@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { DataService } from '../js/core/dataService.js';
+import { ManualEntryService } from '../js/core/manualEntryService.js';
 import { CONFIG } from '../js/config.js';
 
 describe('DataService', () => {
@@ -92,6 +93,42 @@ describe('DataService', () => {
             expect(weeks).toHaveLength(1);
             // Mean net: (-500 + -400) / 2 = -450 kcal/d
             expect(weeks[0].avgNetCal).toBeCloseTo(-450, 5);
+        });
+    });
+
+    describe('ManualEntryService & DataService overrides/tags merge', () => {
+        it('persists macro overrides and context tags and merges them into day objects', () => {
+            const store = {};
+            globalThis.localStorage = {
+                getItem: (k) => (k in store ? store[k] : null),
+                setItem: (k, v) => { store[k] = String(v); },
+                removeItem: (k) => { delete store[k]; },
+            };
+
+            ManualEntryService.upsert('2026-11-28', {
+                weight: 70.5,
+                calories: 2350,
+                protein: 165,
+                carbs: 240,
+                fat: 75,
+                tags: ['High Sodium', 'Refeed'],
+            });
+
+            const mergedRaw = ManualEntryService.mergeInto({
+                weights: {},
+                calorieIntake: {},
+                macroProtein: {},
+                macroCarbs: {},
+                macroFat: {},
+            });
+            const merged = DataService.mergeRawData(mergedRaw);
+            expect(merged).toHaveLength(1);
+            expect(merged[0].value).toBe(70.5);
+            expect(merged[0].calorieIntake).toBe(2350);
+            expect(merged[0].protein).toBe(165);
+            expect(merged[0].carbs).toBe(240);
+            expect(merged[0].fat).toBe(75);
+            expect(merged[0].tags).toEqual(['High Sodium', 'Refeed']);
         });
     });
 });

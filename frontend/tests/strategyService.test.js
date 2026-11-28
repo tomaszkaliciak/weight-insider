@@ -234,4 +234,25 @@ describe('StrategyService', () => {
     expect(synced.corridor).toBe(0.85);
     expect(StateManager.getState().settings.dietPhase).toBe('cut');
   });
+
+  it('computes weekday/weekend split targets while preserving weekly calorie average', () => {
+    const state = createMockState({
+      displayStats: { currentWeight: 70.0, avgTDEE_Adaptive: 2500 },
+    });
+    const strat = {
+      phase: 'cut',
+      targetWeight: 67.0,
+      corridor: 0.75,
+      targetRate: -0.5, // -550 kcal/d -> avg target 1950 kcal
+      proteinPerKg: 2.0,
+      dietStyle: 'balanced',
+      weekendSurplusKcal: 250,
+    };
+    const progress = StrategyService.computeProgress(strat, state);
+    expect(progress.dailyCalorieTarget).toBe(1950);
+    expect(progress.weekendSurplusKcal).toBe(250);
+    expect(progress.weekdayCalorieTarget).toBe(1850); // 1950 - 250*2/5
+    expect(progress.weekendCalorieTarget).toBe(2200); // 1950 + 250
+    expect(progress.weekdayCalorieTarget * 5 + progress.weekendCalorieTarget * 2).toBe(1950 * 7);
+  });
 });

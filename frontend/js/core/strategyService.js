@@ -110,6 +110,9 @@ export const StrategyService = {
     const startWeight = saved?.startWeight != null ? finiteOr(saved.startWeight, currentWeight) : currentWeight;
     const proteinPerKg = saved?.proteinPerKg != null ? finiteOr(saved.proteinPerKg, finiteOr(settings.proteinPerKg, 2.0)) : finiteOr(settings.proteinPerKg, 2.0);
     const dietStyle = saved?.dietStyle || settings.dietStyle || 'balanced';
+    const weekendSurplusKcal = saved?.weekendSurplusKcal != null
+      ? Math.max(0, Math.min(600, Math.round(finiteOr(saved.weekendSurplusKcal, 0))))
+      : Math.max(0, Math.min(600, Math.round(finiteOr(settings.weekendSurplusKcal, 0))));
 
     return {
       phase,
@@ -120,6 +123,7 @@ export const StrategyService = {
       startWeight,
       proteinPerKg,
       dietStyle,
+      weekendSurplusKcal,
     };
   },
 
@@ -221,6 +225,13 @@ export const StrategyService = {
     const fatGrams = Math.round((dailyCalorieTarget * fatRatio) / 9);
     const carbGrams = Math.max(25, Math.round((dailyCalorieTarget - (proteinGrams * 4) - (fatGrams * 9)) / 4));
     const fiberGrams = Math.max(25, Math.round((dailyCalorieTarget / 1000) * 14));
+    const weekendSurplusKcal = Math.max(0, Math.min(600, Math.round(finiteOr(strategy.weekendSurplusKcal, 0))));
+    const weekdayCalorieTarget = weekendSurplusKcal > 0
+      ? Math.max(1200, Math.round(dailyCalorieTarget - (weekendSurplusKcal * 2) / 5))
+      : dailyCalorieTarget;
+    const weekendCalorieTarget = weekendSurplusKcal > 0
+      ? Math.round(dailyCalorieTarget + weekendSurplusKcal)
+      : dailyCalorieTarget;
 
     return {
       strategy,
@@ -230,6 +241,9 @@ export const StrategyService = {
       progressPct,
       statusText,
       dailyCalorieTarget,
+      weekdayCalorieTarget,
+      weekendCalorieTarget,
+      weekendSurplusKcal,
       dailyDeficitOrSurplus,
       pctPerWeek,
       guardrailWarning,
@@ -269,6 +283,7 @@ export const StrategyService = {
       startWeight: finiteOr(newStrategy.startWeight, fallbackWeight),
       proteinPerKg: Math.max(1.2, Math.min(3.5, finiteOr(newStrategy.proteinPerKg, 2.0))),
       dietStyle: newStrategy.dietStyle || 'balanced',
+      weekendSurplusKcal: Math.max(0, Math.min(600, Math.round(finiteOr(newStrategy.weekendSurplusKcal, 0)))),
     };
 
     try {
@@ -283,6 +298,7 @@ export const StrategyService = {
       proteinPerKg: sanitized.proteinPerKg,
       dietStyle: sanitized.dietStyle,
       corridorKg: sanitized.corridor,
+      weekendSurplusKcal: sanitized.weekendSurplusKcal,
     });
 
     StateManager.dispatch({
@@ -292,6 +308,7 @@ export const StrategyService = {
         proteinPerKg: sanitized.proteinPerKg,
         dietStyle: sanitized.dietStyle,
         corridorKg: sanitized.corridor,
+        weekendSurplusKcal: sanitized.weekendSurplusKcal,
       },
     });
 

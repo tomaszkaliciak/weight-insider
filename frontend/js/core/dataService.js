@@ -57,6 +57,7 @@ export const DataService = {
     const fiber    = rawDataObjects.macroFiber   || rawDataObjects.fiber   || {};
 
     const workouts = rawDataObjects.workouts || {};
+    const contextTags = rawDataObjects.contextTags || {};
     const allDates = new Set([
       ...Object.keys(weights),
       ...Object.keys(calorieIntake),
@@ -67,6 +68,7 @@ export const DataService = {
       ...Object.keys(fat),
       ...Object.keys(fiber),
       ...Object.keys(workouts),
+      ...Object.keys(contextTags),
     ]);
     const mergedData = [];
     // Normalize date keys: group all variant formats (e.g. "2026-1-2" and "2026-01-02")
@@ -132,11 +134,12 @@ export const DataService = {
         fat: findValue(fat),
         fiber: findValue(fiber),
 
-        // Workout data
+        // Workout & context tags
         workoutCount: workoutData?.workoutCount ?? null,
         totalSets: workoutData?.totalSets ?? null,
         totalVolume: workoutData?.totalVolume ?? null,
         isRestDay: workoutData?.isRestDay ?? null,
+        tags: Array.isArray(findValue(contextTags)) ? [...findValue(contextTags)] : [],
         // Initialize all derived fields to null initially
         sma: null,
         ema: null,

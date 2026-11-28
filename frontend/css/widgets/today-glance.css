@@ -91,9 +91,9 @@
     color: var(--text-secondary);
 }
 
+.glance-btn-log,
 .glance-btn-secondary,
-.glance-btn-checkin,
-.glance-btn-sync {
+.glance-btn-checkin {
     background: var(--bg-tertiary);
     border: 1px solid var(--border-color);
     color: var(--text-primary);
@@ -108,11 +108,33 @@
     transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
 }
 
+.glance-btn-log {
+    background: hsla(var(--hue-primary), 60%, 55%, 0.12);
+    border-color: hsla(var(--hue-primary), 60%, 55%, 0.35);
+    color: var(--primary-color);
+}
+
+.glance-btn-log:hover {
+    background: var(--primary-color);
+    border-color: var(--primary-color);
+    color: var(--text-on-primary, #ffffff);
+}
+
 .glance-btn-secondary:hover,
-.glance-btn-checkin:hover,
-.glance-btn-sync:hover {
+.glance-btn-checkin:hover {
     border-color: var(--primary-color);
     color: var(--primary-color);
+}
+
+.glance-checkin-due {
+    font-size: 0.64rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--warning-color, #d97706);
+    color: #ffffff;
 }
 
 /* 3-Column Grid */
@@ -235,36 +257,32 @@
     color: var(--warning-color);
 }
 
-/* Day Type Segmented Toggle */
-.glance-daytype-switch {
-    display: inline-flex;
-    background: var(--bg-tertiary);
-    border: 1px solid var(--border-color);
-    border-radius: 5px;
-    padding: 2px;
-    gap: 2px;
-}
-
-.glance-daytype-btn {
-    background: transparent;
-    border: none;
-    color: var(--text-secondary);
+/* Flat / Weekend Banking Schedule & Flux Pill */
+.glance-schedule-badge,
+.glance-weight-flux {
     font-size: 0.68rem;
     font-weight: 600;
-    padding: 2px 6px;
+    padding: 2px 7px;
     border-radius: 4px;
-    cursor: pointer;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
     text-transform: none;
     letter-spacing: 0;
 }
 
-.glance-daytype-btn:hover {
-    color: var(--text-primary);
+.glance-schedule-badge.weekend {
+    background: hsla(var(--hue-primary), 60%, 55%, 0.12);
+    border-color: hsla(var(--hue-primary), 60%, 55%, 0.3);
+    color: var(--primary-color);
 }
 
-.glance-daytype-btn.active {
-    background: var(--primary-color);
-    color: var(--text-on-primary, #ffffff);
+.glance-weight-flux.below {
+    color: var(--secondary-color);
+}
+
+.glance-weight-flux.above {
+    color: var(--warning-color);
 }
 
 /* Column 2: Calories & Energy Balance */
@@ -401,7 +419,7 @@
 /* Integrated Telemetry Strip (Range KPIs & Explainers) */
 .cockpit-telemetry-strip {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 10px;
     margin-top: 12px;
     padding-top: 12px;
@@ -410,7 +428,7 @@
 
 @media (max-width: 960px) {
     .cockpit-telemetry-strip {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
@@ -459,6 +477,31 @@
     font-size: 0.75rem;
     color: var(--text-muted);
     font-weight: 600;
+}
+
+.cockpit-telemetry-strip .trend-flux-container {
+    margin-top: 1px;
+}
+
+.cockpit-telemetry-strip .trend-flux {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0;
+    margin: 0;
+    border: none;
+    border-left: none;
+    background: transparent;
+    text-align: left;
+    color: var(--text-secondary);
+}
+
+.cockpit-telemetry-strip .trend-flux.flux-low {
+    color: var(--secondary-color);
+}
+
+.cockpit-telemetry-strip .trend-flux.flux-high {
+    color: var(--warning-color);
 }
 
 /* Popover for Quick Presets */

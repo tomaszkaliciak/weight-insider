@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { AdaptiveMacroCoach } from '../js/core/adaptiveMacroCoach.js';
 
 describe('AdaptiveMacroCoach & Today Live Glance', () => {
@@ -157,5 +157,36 @@ describe('AdaptiveMacroCoach & Today Live Glance', () => {
     expect(restPlan.dayTypeSetting).toBe('auto');
     expect(restPlan.dayType).toBe('rest');
     expect(restPlan.activeDailyCalorieTarget).toBe(restPlan.restDays.calories);
+  });
+
+  it('applies weekend calorie banking across weekdays and weekends when weekendSurplusKcal > 0', () => {
+    const splitState = createMockState({
+      displayStats: { currentWeight: 70.0, avgTDEE_Adaptive: 2800 },
+      settings: {
+        dietPhase: 'maintenance',
+        proteinPerKg: 2.0,
+        dietStyle: 'balanced',
+        dayType: 'normal',
+        weekendSurplusKcal: 250,
+      },
+    });
+
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2026-11-28T12:00:00')); // Saturday
+      const weekendPlan = AdaptiveMacroCoach.calculatePlan(splitState);
+      expect(weekendPlan.scheduleMode).toBe('weekend_split');
+      expect(weekendPlan.isWeekendToday).toBe(true);
+      expect(weekendPlan.weekdayCalorieTarget).toBe(2700);
+      expect(weekendPlan.weekendCalorieTarget).toBe(3050);
+      expect(weekendPlan.activeDailyCalorieTarget).toBe(3050);
+
+      vi.setSystemTime(new Date('2026-11-30T12:00:00')); // Monday
+      const weekdayPlan = AdaptiveMacroCoach.calculatePlan(splitState);
+      expect(weekdayPlan.isWeekendToday).toBe(false);
+      expect(weekdayPlan.activeDailyCalorieTarget).toBe(2700);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

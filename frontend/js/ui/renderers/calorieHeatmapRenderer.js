@@ -162,16 +162,18 @@ export const CalorieHeatmapRenderer = {
 
             const hasWeight = weight != null;
             const hasCals = calories != null && calories > 0;
+            const tags = Array.isArray(dayData?.tags) ? dayData.tags : [];
 
             calendarHtml += `
         <div class="day-cell ${dayClass}" data-date="${key}" tabindex="0"
-             title="${calories ? calories + ' kcal' : 'No calorie data'}${weight ? ' | ' + weight.toFixed(1) + ' kg' : ' | No weight data'}">
+             title="${calories ? calories + ' kcal' : 'No calorie data'}${weight ? ' | ' + weight.toFixed(1) + ' kg' : ' | No weight data'}${tags.length ? ' | Tags: ' + tags.join(', ') : ''}">
           <span class="day-num">${day}</span>
           ${calories ? `<span class="day-cal">${Math.round(calories)}</span>` : ''}
           <div class="day-health-markers">
             ${!hasWeight ? '<span class="marker missing-weight" title="Missing weight entry">W</span>' : ''}
             ${!hasCals ? '<span class="marker missing-cal" title="Missing calorie log">K</span>' : ''}
             ${isOutlier ? '<span class="marker outlier" title="Outlier detected">!</span>' : ''}
+            ${tags.length ? `<span class="marker tag-dot" title="Context tags: ${tags.join(', ')}">${tags.length}T</span>` : ''}
           </div>
         </div>
       `;
@@ -271,6 +273,7 @@ export const CalorieHeatmapRenderer = {
             ` : ''}
             ${!hasWeight ? '<div class="health-alert missing">No weight recorded for this day.</div>' : ''}
             ${!hasCals ? '<div class="health-alert missing">No calorie log for this day.</div>' : ''}
+            ${Array.isArray(dayData.tags) && dayData.tags.length ? `<div class="day-detail-tags">${dayData.tags.map((tag) => `<span class="day-detail-tag">${tag}</span>`).join('')}</div>` : ''}
             ${hasWeight && hasCals && !isOutlier ? '<div class="health-alert good">All data present and consistent.</div>' : ''}
         </div>
       `;

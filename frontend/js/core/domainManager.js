@@ -15,6 +15,7 @@ import {
 } from "./domainCalculations.js";
 import { Utils } from "./utils.js";
 import * as Selectors from "./selectors.js";
+import { AdaptiveMacroCoach } from "./adaptiveMacroCoach.js";
 
 
 export const DomainManager = {
@@ -147,8 +148,12 @@ export const DomainManager = {
           : (d.adaptiveTDEE ?? d.googleFitTDEE ?? d.trendTDEE);
         return [primary, d.googleFitTDEE];
       };
+      const targetCal = chartMode === "calories"
+        ? AdaptiveMacroCoach.calculatePlan(stateSnapshot)?.avgDailyCalorieTarget
+        : null;
       const values = filteredData
         .flatMap(accessor)
+        .concat(targetCal != null && isFinite(targetCal) ? [targetCal] : [])
         .filter((value) => value != null && isFinite(value));
       if (values.length) {
         const extent = d3.extent(values);

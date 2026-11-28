@@ -126,5 +126,9 @@ describe('WeeklyCheckinService', () => {
     expect(evaluation.excludedPartialToday).toBe(true);
     expect(evaluation.loggedDaysCount).toBe(3);
     expect(evaluation.avgIntake).toBe(2800);
+    expect(Array.isArray(evaluation.last7DaysDetail)).toBe(true);
+    expect(evaluation.last7DaysDetail).toHaveLength(4);
+    expect(evaluation.last7DaysDetail.filter((d) => !d.excluded)).toHaveLength(3);
+    expect(evaluation.last7DaysDetail.find((d) => d.dateString === todayStr)?.excluded).toBe(true);
   });
 });

@@ -489,6 +489,17 @@
     border-top: 1px dashed var(--border-color);
 }
 
+.review-water-note {
+    margin: 6px 0 0;
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+}
+
+.review-last-checkin {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
 /* Fix for interactive goal line hit area - ensure it doesn't occlude */
 .goal-line-hit {
     fill: none !important;

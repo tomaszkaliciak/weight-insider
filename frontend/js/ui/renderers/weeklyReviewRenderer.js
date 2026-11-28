@@ -4,6 +4,7 @@ import * as Selectors from "../../core/selectors.js";
 import { UnitFormatter } from "../../core/unitFormatter.js";
 import { MacroTargetService } from "../../core/macroTargetService.js";
 import { computeWeeklyReviewMetrics } from "../../core/weeklyReviewMetrics.js";
+import { WeeklyCheckinService } from "../../core/weeklyCheckinService.js";
 import { WeeklyCheckinModal } from "../weeklyCheckinModal.js";
 
 export const WeeklyReviewRenderer = {
@@ -76,12 +77,35 @@ export const WeeklyReviewRenderer = {
             else if ((metrics.smaChange ?? 0) > 0.2) sentiment = "negative";
         }
 
+        const unit = UnitFormatter.getUnitLabel();
         const smaStr = metrics.smaChange == null
             ? "—"
-            : `${metrics.smaChange > 0 ? "+" : ""}${metrics.smaChange.toFixed(1)} ${UnitFormatter.getUnitLabel()}`;
+            : `${metrics.smaChange > 0 ? "+" : ""}${metrics.smaChange.toFixed(1)} ${unit}`;
+        const expStr = metrics.expectedWeightChange == null
+            ? "—"
+            : `${metrics.expectedWeightChange > 0 ? "+" : ""}${metrics.expectedWeightChange.toFixed(2)} ${unit}`;
         const rateStr = metrics.weeklyRate == null
             ? "—"
             : `${metrics.weeklyRate > 0 ? "+" : ""}${metrics.weeklyRate.toFixed(2)} ${UnitFormatter.getRateLabel()}`;
+
+        let waterInsight = "";
+        if (metrics.estimatedWaterOffset != null && metrics.expectedWeightChange != null) {
+            const waterSign = metrics.estimatedWaterOffset > 0 ? "+" : "";
+            const waterAbs = Math.abs(metrics.estimatedWaterOffset);
+            const waterNote = waterAbs >= 0.15
+                ? `${waterSign}${metrics.estimatedWaterOffset.toFixed(2)} ${unit} water / glycogen flux`
+                : "closely aligned with energy balance";
+            waterInsight = `<p class="review-water-note">Expected <strong>${expStr}</strong> vs observed <strong>${smaStr}</strong> (${waterNote}).</p>`;
+        }
+
+        const latestCheckin = WeeklyCheckinService.getHistory()?.[0] || null;
+        let lastCheckinText = "";
+        if (latestCheckin?.timestamp) {
+            const d = new Date(latestCheckin.timestamp);
+            const adj = latestCheckin.adjustmentKcal ?? 0;
+            const adjStr = adj === 0 ? "0 kcal" : `${adj > 0 ? "+" : ""}${adj} kcal`;
+            lastCheckinText = `<span class="review-last-checkin">Last check-in ${Utils.formatDateShort(d)} (${adjStr})</span>`;
+        }
 
         this._container.innerHTML = `
         <div class="weekly-review-card ${sentiment}">
@@ -116,6 +140,10 @@ export const WeeklyReviewRenderer = {
                             <span class="value ${(metrics.smaChange ?? 0) < 0 ? "good" : "warn"}">${smaStr}</span>
                         </div>
                         <div class="metric">
+                            <span class="label">Expected</span>
+                            <span class="value">${expStr}</span>
+                        </div>
+                        <div class="metric">
                             <span class="label">Rate</span>
                             <span class="value">${rateStr}</span>
                         </div>
@@ -128,9 +156,11 @@ export const WeeklyReviewRenderer = {
                     You logged <strong>${metrics.loggingCount}</strong> days this week.
                     Net balance was <strong>${netBal > 0 ? "+" : ""}${Math.round(netBal)} kcal</strong>.
                 </p>
+                ${waterInsight}
             </div>
-            <div class="review-actions" style="margin-top:12px; display:flex; justify-content:flex-end;">
-                <button type="button" class="btn-secondary" id="weekly-review-open-checkin-btn" style="font-size:0.8rem; padding:5px 12px; display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
+            <div class="review-actions" style="margin-top:12px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                ${lastCheckinText}
+                <button type="button" class="btn-secondary" id="weekly-review-open-checkin-btn" style="font-size:0.8rem; padding:5px 12px; display:inline-flex; align-items:center; gap:5px; cursor:pointer; margin-left:auto;">
                     Open Coach Check-In
                 </button>
             </div>

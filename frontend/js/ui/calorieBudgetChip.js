@@ -51,8 +51,10 @@ function _update() {
       const sign = adj > 0 ? "+" : adj < 0 ? "−" : "";
       const dayLabel = useMaintenance
         ? " · Maintenance"
-        : glance.dayType && glance.dayType !== "normal"
-          ? ` · ${glance.dayType.charAt(0).toUpperCase() + glance.dayType.slice(1)}`
+        : plan?.scheduleMode === "weekend_split"
+          ? plan.isWeekendToday
+            ? " · Weekend"
+            : " · Weekday"
           : "";
       _adjEl.textContent = `${sign}${Math.abs(adj).toLocaleString()} kcal/day${dayLabel}`;
       _adjEl.className = "budget-popover-value " + (adj < 0 ? "budget-neg" : adj > 0 ? "budget-pos" : "");
