@@ -270,7 +270,7 @@ function reducer(currentState, action) {
       }
       break;
     case ActionTypes.SET_CHART_MODE:
-      nextState.chartMode = ["weight", "calories", "tdee"].includes(action.payload)
+      nextState.chartMode = ["weight", "calories", "tdee", "rate"].includes(action.payload)
         ? action.payload
         : "weight";
       break;

@@ -1,6 +1,5 @@
 /* --- Drag-and-drop reordering (SortableJS) --- */
 .bento-widget .widget-header {
-    cursor: grab;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -21,9 +20,6 @@
     text-transform: none;
     letter-spacing: normal;
     font-size: 0.78rem;
-}
-.bento-widget .widget-header:active {
-    cursor: grabbing;
 }
 /* Don't show grab cursor on the collapse button inside the header */
 .bento-widget .widget-header .widget-collapse-btn {

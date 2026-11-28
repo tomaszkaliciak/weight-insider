@@ -137,37 +137,31 @@ body.gruvbox-theme #theme-toggle svg {
     --font-sans: "Plus Jakarta Sans", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     --font-family: var(--font-sans);
     --font-mono: "Fira Code", SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-    --border-radius-sm: 10px;
-    --border-radius-md: 16px;
-    --radius-sm: 8px;
-    --radius-md: 12px;
-    --radius-lg: 16px;
-    --radius-xl: 22px;
+    --border-radius-sm: 6px;
+    --border-radius-md: 6px;
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --radius-lg: 8px;
+    --radius-xl: 10px;
     --radius-pill: 999px;
     --text-on-primary: #ffffff;
-    --focus-ring: 0 0 0 3px hsla(var(--hue-primary), 70%, 52%, 0.28);
-    --grid-dot: hsla(var(--hue-neutral), 22%, 42%, 0.09);
+    --focus-ring: 0 0 0 2px hsla(var(--hue-primary), 70%, 52%, 0.25);
+    --grid-dot: transparent;
     --header-max: 1440px;
-    --page-gutter: clamp(14px, 2.4vw, 28px);
+    --page-gutter: clamp(12px, 2vw, 24px);
 
-    /* --- Phase 1 visual polish tokens --- */
-
-    /* Elevation tiers — layered shadows for depth */
-    --elev-1: 0 1px 2px hsla(var(--hue-neutral), 25%, 40%, 0.04);
-    --elev-2: 0 8px 24px hsla(var(--hue-neutral), 25%, 40%, 0.06);
-    --elev-3: 0 18px 40px hsla(var(--hue-neutral), 25%, 30%, 0.10);
-    --lift-shadow: 0 10px 28px hsla(var(--hue-neutral), 25%, 40%, 0.08);
+    /* Flat Precision Elevation (Hairline first) */
+    --elev-1: none;
+    --elev-2: 0 2px 8px hsla(var(--hue-neutral), 25%, 20%, 0.06);
+    --elev-3: 0 8px 24px hsla(var(--hue-neutral), 25%, 20%, 0.12);
+    --lift-shadow: none;
     --lift-y: 0px;
 
-    /* Hero card — keep solid so numerals stay readable */
+    /* Solid neutral surfaces — zero ambient blobs/grain */
     --hero-gradient: var(--bg-card);
-
-    /* Surfaces */
-    --glass-bg: hsla(var(--hue-neutral), 35%, 100%, 0.78);
-    --glass-blur: 18px;
-    --grain-opacity: 1;
-
-    /* Dark-mode extras (overridden below in .dark-theme) */
+    --glass-bg: var(--bg-card);
+    --glass-blur: 0px;
+    --grain-opacity: 0;
     --aurora-opacity: 0;
     --line-glow-filter: none;
 
@@ -276,15 +270,11 @@ body.dark-theme {
               0 16px 32px rgba(0, 0, 0, 0.45);
     --lift-shadow: 0 6px 14px rgba(0, 0, 0, 0.45),
                    0 20px 40px rgba(0, 0, 0, 0.35);
-    --hero-gradient: linear-gradient(
-        135deg,
-        hsla(var(--hue-primary), 50%, 22%, 1) 0%,
-        hsla(217, 33%, 17%, 1) 100%
-    );
-    --glass-bg: hsla(228, 28%, 10%, 0.78);
-    --grain-opacity: 1;
-    --grid-dot: hsla(210, 40%, 90%, 0.045);
-    --aurora-opacity: 0.34;
+    --hero-gradient: var(--bg-card);
+    --glass-bg: var(--bg-card);
+    --grain-opacity: 0;
+    --grid-dot: transparent;
+    --aurora-opacity: 0;
     --line-glow-filter: none;
     --text-on-primary: hsl(228, 40%, 8%);
 }

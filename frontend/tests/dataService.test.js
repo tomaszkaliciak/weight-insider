@@ -131,4 +131,42 @@ describe('DataService', () => {
             expect(merged[0].tags).toEqual(['High Sodium', 'Refeed']);
         });
     });
+
+    describe('identifyOutliers water spike detection & regression exclusion', () => {
+        it('flags acute weight jumps without surplus and tagged retention jumps as water spikes', () => {
+            const d0 = { date: new Date('2026-11-01T00:00:00'), value: 74.0, sma: 74.0, stdDev: 0.4, calorieIntake: 2100, trendTDEE: 2500 };
+            const d1 = { date: new Date('2026-11-02T00:00:00'), value: 74.0, sma: 74.0, stdDev: 0.4, calorieIntake: 2100, trendTDEE: 2500 };
+            const d2Spike = { date: new Date('2026-11-03T00:00:00'), value: 74.9, sma: 74.0, stdDev: 0.4, calorieIntake: 2150, trendTDEE: 2500 };
+            const d3Normal = { date: new Date('2026-11-04T00:00:00'), value: 74.0, sma: 74.0, stdDev: 0.4, calorieIntake: 2100, trendTDEE: 2500 };
+            const d4Tagged = { date: new Date('2026-11-05T00:00:00'), value: 74.45, sma: 74.0, stdDev: 0.4, calorieIntake: 2100, trendTDEE: 2500, tags: ['High Sodium'] };
+
+            const analyzed = DataService.identifyOutliers([d0, d1, d2Spike, d3Normal, d4Tagged]);
+            expect(analyzed[2].isWaterSpike).toBe(true);
+            expect(analyzed[3].isWaterSpike).toBe(false);
+            expect(analyzed[4].isWaterSpike).toBe(true);
+        });
+
+        it('excludes isWaterSpike points from linear regression slope', () => {
+            const start = new Date('2026-11-01T00:00:00');
+            const points = [];
+            const minPts = Math.max(8, CONFIG.MIN_POINTS_FOR_REGRESSION + 1);
+            for (let i = 0; i < minPts; i++) {
+                const date = new Date(start);
+                date.setDate(start.getDate() + i);
+                points.push({
+                    date,
+                    value: 75.0 - i * 0.1,
+                    isOutlier: false,
+                    isWaterSpike: false,
+                });
+            }
+            // Inject an extreme water spike midway through the range
+            const spikeDate = new Date(start);
+            spikeDate.setDate(start.getDate() + 2);
+            points.push({ date: spikeDate, value: 78.5, isOutlier: false, isWaterSpike: true });
+
+            const reg = DataService.calculateLinearRegression(points, start);
+            expect(reg.slope).toBeCloseTo(-0.1, 5);
+        });
+    });
 });

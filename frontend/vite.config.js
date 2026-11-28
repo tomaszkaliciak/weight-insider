@@ -75,6 +75,47 @@ function syncApiPlugin() {
                     }));
                 });
             });
+
+            server.middlewares.use('/api/manual-entries', (req, res) => {
+                const overridesPath = path.resolve(__dirname, 'manual_overrides.json');
+                res.setHeader('Content-Type', 'application/json');
+
+                if (req.method === 'GET') {
+                    let entries = {};
+                    try {
+                        if (fs.existsSync(overridesPath)) {
+                            const parsed = JSON.parse(fs.readFileSync(overridesPath, 'utf8'));
+                            if (parsed && typeof parsed.entries === 'object') {
+                                entries = parsed.entries;
+                            }
+                        }
+                    } catch {
+                        entries = {};
+                    }
+                    res.end(JSON.stringify({ success: true, entries }));
+                    return;
+                }
+
+                if (req.method === 'POST') {
+                    let body = '';
+                    req.on('data', (chunk) => { body += chunk; });
+                    req.on('end', () => {
+                        try {
+                            const parsed = JSON.parse(body || '{}');
+                            const entries = parsed && typeof parsed.entries === 'object' ? parsed.entries : {};
+                            fs.writeFileSync(overridesPath, JSON.stringify({ entries, updatedAt: new Date().toISOString() }, null, 2), 'utf8');
+                            res.end(JSON.stringify({ success: true }));
+                        } catch (err) {
+                            res.statusCode = 400;
+                            res.end(JSON.stringify({ success: false, error: err.message }));
+                        }
+                    });
+                    return;
+                }
+
+                res.statusCode = 405;
+                res.end(JSON.stringify({ error: 'Method not allowed' }));
+            });
         }
     };
 }

@@ -235,24 +235,12 @@ export const GoalSimulatorRenderer = {
         );
     },
 
-    // A1: What-If simulator state (persists across renders)
-    _whatIfCalorieDelta: 0,       // kcal/day vs current intake
-    _whatIfRateOverride: null,    // kg/wk; null = use calorie-derived rate
-
-    _whatIfComputeRate(calorieDelta) {
-        // Δkcal/day → Δkg/wk via 7700 kcal/kg
-        return calorieDelta / 7700 * 7;
-    },
-
     _render() {
         if (!this._container) return;
 
         const state = StateManager.getState();
         const displayStats = state.displayStats || {};
-        const currentRate = displayStats.currentWeeklyRate || 0;
         const currentWeight = displayStats.currentWeight;
-        const volatility = displayStats.volatility || 0.5;
-        const currentTDEE = displayStats.adaptiveTDEE ?? displayStats.currentTDEE ?? null;
         const confidence = this._calculateGoalConfidence(state, displayStats);
         const guardrails = this._buildGoalGuardrails(state, displayStats, confidence);
         const quickActions = this._buildGoalActions(state, displayStats);
@@ -266,28 +254,6 @@ export const GoalSimulatorRenderer = {
             `;
             return;
         }
-
-        const startDate = new Date();
-
-        // What-If scenario using slider values
-        const whatIfRate = this._whatIfRateOverride !== null
-            ? this._whatIfRateOverride
-            : currentRate + this._whatIfComputeRate(this._whatIfCalorieDelta);
-        const whatIfETA = Math.abs(whatIfRate) > 0.01 && state.goal?.weight != null
-            ? (() => {
-                const diff = state.goal.weight - currentWeight;
-                const weeks = diff / whatIfRate;
-                if (!isFinite(weeks) || weeks < 0) return null;
-                const d = new Date(startDate);
-                d.setDate(d.getDate() + Math.round(weeks * 7));
-                return d;
-              })()
-            : null;
-        const whatIfCalorieTarget = currentTDEE != null
-            ? Math.round(currentTDEE + (whatIfRate / 7) * 7700)
-            : null;
-
-        const hasPinnedOverlay = Boolean(state.simulationOverlay?.points?.length);
 
         this._container.innerHTML = `
             ${confidence ? `
@@ -326,27 +292,6 @@ export const GoalSimulatorRenderer = {
                     `).join('')}
                 </div>
             ` : ''}
-            <details class="goal-whatif-details" ${hasPinnedOverlay ? 'open' : ''}>
-                <summary>What-If Chart Overlay ${hasPinnedOverlay ? '(Pinned)' : ''}</summary>
-                <div class="whatif-section">
-                    <div class="whatif-row">
-                        <label class="whatif-label">Calorie delta <span class="whatif-value-badge" id="wi-cal-val">${this._whatIfCalorieDelta > 0 ? '+' : ''}${this._whatIfCalorieDelta} kcal/day</span></label>
-                        <input type="range" id="wi-cal-slider" class="whatif-slider" min="-800" max="800" step="50" value="${this._whatIfCalorieDelta}">
-                    </div>
-                    <div class="whatif-row">
-                        <label class="whatif-label">Target rate <span class="whatif-value-badge" id="wi-rate-val">${whatIfRate > 0 ? '+' : ''}${whatIfRate.toFixed(2)} kg/wk</span></label>
-                        <input type="range" id="wi-rate-slider" class="whatif-slider" min="-1.5" max="0.5" step="0.05" value="${this._whatIfRateOverride !== null ? this._whatIfRateOverride : whatIfRate.toFixed(2)}">
-                    </div>
-                    <div class="whatif-outputs">
-                        ${whatIfCalorieTarget != null ? `<span class="whatif-chip">Budget: <strong>${whatIfCalorieTarget.toLocaleString()} kcal</strong></span>` : ''}
-                        ${whatIfETA ? `<span class="whatif-chip">ETA: <strong>${whatIfETA.toLocaleDateString('en-GB', {day:'numeric',month:'short',year:'numeric'})}</strong></span>` : ''}
-                    </div>
-                    <div class="whatif-actions">
-                        <button type="button" class="btn-primary whatif-pin-btn" id="wi-pin-btn">Pin to Chart</button>
-                        <button type="button" class="btn-secondary whatif-clear-btn" id="wi-clear-btn">Clear</button>
-                    </div>
-                </div>
-            </details>
         `;
 
         this._container.querySelectorAll('[data-goal-action]').forEach((button) => {
@@ -354,52 +299,6 @@ export const GoalSimulatorRenderer = {
                 const action = quickActions.find((item) => item.key === button.dataset.goalAction);
                 if (action) this._applyGoalAction(action.apply);
             });
-        });
-
-        const _self = this;
-        const calSlider  = this._container.querySelector('#wi-cal-slider');
-        const rateSlider = this._container.querySelector('#wi-rate-slider');
-        const calBadge   = this._container.querySelector('#wi-cal-val');
-        const rateBadge  = this._container.querySelector('#wi-rate-val');
-        const pinBtn     = this._container.querySelector('#wi-pin-btn');
-        const clearBtn   = this._container.querySelector('#wi-clear-btn');
-
-        const recompute = (source) => {
-            if (source === 'cal' && calSlider) {
-                _self._whatIfCalorieDelta = parseInt(calSlider.value, 10) || 0;
-                const derivedRate = currentRate + _self._whatIfComputeRate(_self._whatIfCalorieDelta);
-                _self._whatIfRateOverride = derivedRate;
-                if (rateSlider) rateSlider.value = derivedRate.toFixed(2);
-            } else if (rateSlider) {
-                _self._whatIfRateOverride = parseFloat(rateSlider.value);
-                const deltaKcal = Math.round(((_self._whatIfRateOverride - currentRate) * 7700) / 7);
-                _self._whatIfCalorieDelta = deltaKcal;
-                if (calSlider) calSlider.value = String(Math.max(-800, Math.min(800, Math.round(deltaKcal / 50) * 50)));
-            }
-            const sign = v => v > 0 ? '+' : '';
-            if (calBadge) calBadge.textContent = `${sign(_self._whatIfCalorieDelta)}${_self._whatIfCalorieDelta} kcal/day`;
-            const displayRate = _self._whatIfRateOverride ?? whatIfRate;
-            if (rateBadge) rateBadge.textContent = `${sign(displayRate)}${displayRate.toFixed(2)} kg/wk`;
-        };
-
-        calSlider?.addEventListener('input', () => recompute('cal'));
-        rateSlider?.addEventListener('input', () => recompute('rate'));
-
-        pinBtn?.addEventListener('click', () => {
-            const rate = _self._whatIfRateOverride ?? whatIfRate;
-            const pts = _self._projectScenario(startDate, currentWeight, rate, 120, volatility);
-            StateManager.dispatch({
-                type: 'SET_SIMULATION_OVERLAY',
-                payload: { points: pts.map(p => ({ date: p.date, weight: p.weight })), rateKgWeek: rate, etaDate: whatIfETA },
-            });
-            Utils.showStatusMessage('What-If overlay pinned to main chart.', 'info', 2500);
-        });
-
-        clearBtn?.addEventListener('click', () => {
-            StateManager.dispatch({ type: 'SET_SIMULATION_OVERLAY', payload: null });
-            _self._whatIfCalorieDelta = 0;
-            _self._whatIfRateOverride = null;
-            _self._render();
         });
     },
 

@@ -217,7 +217,7 @@ export const StrategyModal = {
         <div class="strategy-row">
           <div class="strategy-field">
             <label for="strat-target-weight">Target Weight (kg)</label>
-            <input type="number" id="strat-target-weight" step="0.1" min="30" max="300" value="${strategy.targetWeight}" />
+            <input type="number" id="strat-target-weight" step="any" min="30" max="300" value="${strategy.targetWeight}" />
             <small class="strategy-hint">Current weight: ${currentWeight.toFixed(1)} kg</small>
             <div id="strat-target-helper">${this._buildTargetDirectionHelper(strategy, currentWeight)}</div>
           </div>
@@ -231,7 +231,7 @@ export const StrategyModal = {
                     `<button type="button" class="strategy-preset-btn ${Math.abs((strategy.corridor ?? 0.75) - c) < 0.01 ? "active" : ""}" data-corridor="${c}">±${c}</button>`,
                 ).join("")}
               </div>
-              <input type="number" id="strat-corridor" class="strategy-compact-input" step="0.05" min="0.2" max="3.0" value="${roundTo(strategy.corridor ?? 0.75, 2)}" />
+              <input type="number" id="strat-corridor" class="strategy-compact-input" step="any" min="0.2" max="3.0" value="${roundTo(strategy.corridor ?? 0.75, 2)}" />
             </div>
           </div>
         </div>
@@ -254,15 +254,15 @@ export const StrategyModal = {
           <div class="strategy-custom-grid">
             <div class="strategy-field">
               <label for="strat-rate-kg">Custom Rate (kg/wk)</label>
-              <input type="number" id="strat-rate-kg" step="0.05" min="${strategy.phase === "cut" ? -2.5 : 0.05}" max="${strategy.phase === "cut" ? -0.05 : 1.5}" value="${roundTo(strategy.targetRate, 2)}" />
+              <input type="number" id="strat-rate-kg" step="any" min="${strategy.phase === "cut" ? -2.5 : 0.05}" max="${strategy.phase === "cut" ? -0.05 : 1.5}" value="${roundTo(strategy.targetRate, 2)}" />
             </div>
             <div class="strategy-field">
               <label for="strat-rate-pct">% Body Weight / wk</label>
-              <input type="number" id="strat-rate-pct" step="0.05" value="${roundTo(pctPerWeek, 2)}" />
+              <input type="number" id="strat-rate-pct" step="any" value="${roundTo(pctPerWeek, 2)}" />
             </div>
             <div class="strategy-field">
               <label for="strat-daily-delta">Daily Calorie Delta</label>
-              <input type="number" id="strat-daily-delta" step="25" value="${dailyDelta}" />
+              <input type="number" id="strat-daily-delta" step="any" value="${dailyDelta}" />
             </div>
             <div class="strategy-field">
               <label for="strat-target-date">Target Finish Date</label>
@@ -306,7 +306,7 @@ export const StrategyModal = {
                 return `<button type="button" class="strategy-preset-btn ${active ? "active" : ""}" data-weekend-surplus="${kcal}">${label}</button>`;
               }).join("")}
             </div>
-            <input type="number" id="strat-weekend-surplus" class="strategy-compact-input" step="50" min="0" max="600" value="${forecast.weekendSurplusKcal}" aria-label="Weekend calorie boost" />
+            <input type="number" id="strat-weekend-surplus" class="strategy-compact-input" step="any" min="0" max="600" value="${forecast.weekendSurplusKcal}" aria-label="Weekend calorie boost" />
           </div>
           <small class="strategy-hint" id="strat-schedule-hint">
             ${forecast.weekendSurplusKcal > 0

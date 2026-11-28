@@ -70,14 +70,14 @@ export const GoalManager = {
 
     // FEATURE 5: Auto-calculate targetRate when goal weight + date are both filled
     // but rate is empty (user hasn't explicitly set it yet)
-    this._autoRecalcRate(goalWeightInput, goalDateInput, goalTargetRateInput);
+    this._autoRecalcRate(goalWeightInput, goalDateInput, goalTargetRateInput, goalDeficitInput);
   },
 
   /**
    * Feature 5: If goal weight and date are both filled but rate is empty,
    * auto-calculate the required weekly rate based on current weight.
    */
-  _autoRecalcRate(weightInput, dateInput, rateInput) {
+  _autoRecalcRate(weightInput, dateInput, rateInput, deficitInput = null) {
     if (!weightInput || !dateInput || !rateInput) return;
     // Don't overwrite a manually-set rate
     if (rateInput.value && rateInput.value.trim() !== "") return;
@@ -94,7 +94,9 @@ export const GoalManager = {
     const currentWeight = displayStats.currentSma ?? displayStats.currentWeight;
     if (currentWeight == null) return;
 
-    const daysToGoal = (targetDate - new Date()) / (1000 * 60 * 60 * 24);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const daysToGoal = (targetDate - today) / (1000 * 60 * 60 * 24);
     if (daysToGoal <= 0) return; // past date
 
     const weeks = daysToGoal / 7;
@@ -103,6 +105,9 @@ export const GoalManager = {
     if (Math.abs(rate) < 5) {
       rateInput.value = rate.toFixed(2);
       rateInput.title = `Auto-calculated from current weight ${currentWeight.toFixed(1)} kg and target date. Overwrite if needed.`;
+      if (deficitInput) {
+        deficitInput.value = String(Math.round((rate / 7) * CONFIG.KCALS_PER_KG));
+      }
     }
   },
   _computeConfidencePct(state, goal) {
@@ -366,7 +371,9 @@ export const GoalManager = {
       const targetDate = Utils.parseDateInput(dateInput.value?.trim() || "");
       const refWeight = getRefWeight();
       if (refWeight == null || targetWeight == null || !(targetDate instanceof Date) || isNaN(targetDate)) return;
-      const days = (targetDate - new Date()) / 86400000;
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const days = (targetDate - today) / 86400000;
       if (days <= 0) return;
       const rate = (targetWeight - refWeight) / (days / 7);
       if (Math.abs(rate) < 5) {
@@ -384,7 +391,7 @@ export const GoalManager = {
       if (Number.isFinite(r) && Math.abs(r) >= 0.05 && Number.isFinite(w)) {
         setDateFromRate(w, r);
       } else {
-        this._autoRecalcRate(weightInput, dateInput, rateInput);
+        this._autoRecalcRate(weightInput, dateInput, rateInput, deficitInput);
       }
     });
 

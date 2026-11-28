@@ -5,7 +5,6 @@ import { SettingsService, DEFAULT_SETTINGS } from "../core/settingsService.js";
 import { StateManager, ActionTypes } from "../core/stateManager.js";
 import { DataService } from "../core/dataService.js";
 import { Utils } from "../core/utils.js";
-import { WidgetVisibility } from "./widgetVisibility.js";
 
 // Elements — cached on init.
 let _drawer, _overlay, _openBtn, _closeBtn, _cancelBtn, _saveBtn;
@@ -81,7 +80,6 @@ function _readDraft() {
 
 function _open() {
   _populate(SettingsService.load());
-  _renderWidgetList();
   _drawer.hidden = false;
   _overlay.hidden = false;
   _drawer.removeAttribute("aria-hidden");
@@ -227,23 +225,6 @@ function _resetAll() {
 
 // ---- public -----------------------------------------------------------------
 
-function _renderWidgetList() {
-  const list = document.getElementById("settings-widget-list");
-  if (!list) return;
-  const widgets = WidgetVisibility.listHideableWidgets();
-  list.innerHTML = widgets.map(({ id, title }) => `
-    <label class="settings-label settings-label-row settings-widget-row">
-      <span>${title}</span>
-      <input type="checkbox" class="settings-checkbox settings-widget-toggle" data-widget-id="${id}" ${WidgetVisibility.isHidden(id) ? "" : "checked"}>
-    </label>
-  `).join("");
-  list.querySelectorAll(".settings-widget-toggle").forEach((box) => {
-    box.addEventListener("change", () => {
-      WidgetVisibility.setHidden(box.dataset.widgetId, !box.checked);
-    });
-  });
-}
-
 export const SettingsPanel = {
   /**
    * @param {Array} mergedData - Cached merged data array for re-processing on analysis-window change.
@@ -314,9 +295,5 @@ export const SettingsPanel = {
       e.target.value = ""; // reset so same file can be re-imported
     });
     document.getElementById("settings-reset-btn")?.addEventListener("click", _resetAll);
-    document.getElementById("settings-show-all-widgets")?.addEventListener("click", () => {
-      WidgetVisibility.showAll();
-      _renderWidgetList();
-    });
   },
 };

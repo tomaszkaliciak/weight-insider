@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import fs from 'fs';
+import path from 'path';
 import { StrategyService } from '../js/core/strategyService.js';
 import { StateManager, ActionTypes } from '../js/core/stateManager.js';
 import { SettingsService } from '../js/core/settingsService.js';
@@ -254,5 +256,18 @@ describe('StrategyService', () => {
     expect(progress.weekdayCalorieTarget).toBe(1850); // 1950 - 250*2/5
     expect(progress.weekendCalorieTarget).toBe(2200); // 1950 + 250
     expect(progress.weekdayCalorieTarget * 5 + progress.weekendCalorieTarget * 2).toBe(1950 * 7);
+  });
+
+  it('allows arbitrary correlated decimals without strict HTML5 step mismatch across goal and strategy inputs', () => {
+    const html = fs.readFileSync(path.resolve(__dirname, '../index.html'), 'utf8');
+    expect(html).toMatch(/id="goalWeight"[^>]*step="any"/);
+    expect(html).toMatch(/id="goalTargetRate"[^>]*step="any"/);
+    expect(html).toMatch(/id="goalDeficitInput"[^>]*step="any"/);
+
+    const modalSrc = fs.readFileSync(path.resolve(__dirname, '../js/ui/strategyModal.js'), 'utf8');
+    expect(modalSrc).toMatch(/id="strat-target-weight"[^>]*step="any"/);
+    expect(modalSrc).toMatch(/id="strat-rate-kg"[^>]*step="any"/);
+    expect(modalSrc).toMatch(/id="strat-rate-pct"[^>]*step="any"/);
+    expect(modalSrc).toMatch(/id="strat-daily-delta"[^>]*step="any"/);
   });
 });

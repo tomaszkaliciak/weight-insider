@@ -259,6 +259,7 @@ export const DataService = {
 
     return data.map((d, i, arr) => {
       let isOutlier = false;
+      let isWaterSpike = false;
       let anomalyScore = null;
       let outlierThresholdKg = null;
 
@@ -296,9 +297,36 @@ export const DataService = {
         outlierThresholdKg = Math.max(minAbsKg, sigmaMultiplier * effectiveSigma);
         anomalyScore = Math.abs(residual) / outlierThresholdKg;
         isOutlier = Math.abs(residual) > outlierThresholdKg;
+
+        // Detect acute water/glycogen retention spikes (sharp upward jump without high surplus or tagged sodium/refeed)
+        let prevWeight = null;
+        for (let k = i - 1; k >= Math.max(0, i - 2); k--) {
+          if (arr[k]?.value != null && !isNaN(arr[k].value)) {
+            prevWeight = arr[k].value;
+            break;
+          }
+        }
+        const dayJump = prevWeight != null ? d.value - prevWeight : null;
+        const tags = Array.isArray(d.tags) ? d.tags : [];
+        const hasRetentionTag = tags.some((t) =>
+          ["High Sodium", "Refeed", "Poor Sleep"].includes(t),
+        );
+        const refTdee = d.googleFitTDEE ?? d.adaptiveTDEE ?? d.trendTDEE ?? null;
+        const unexplainedByCal =
+          d.calorieIntake == null ||
+          refTdee == null ||
+          d.calorieIntake - refTdee < 1200;
+
+        if (
+          residual > 0.35 &&
+          ((hasRetentionTag && residual >= 0.35) ||
+            (dayJump != null && dayJump >= 0.6 && unexplainedByCal))
+        ) {
+          isWaterSpike = true;
+        }
       }
 
-      return { ...d, isOutlier, anomalyScore, outlierThresholdKg };
+      return { ...d, isOutlier, isWaterSpike, anomalyScore, outlierThresholdKg };
     });
   },
 
@@ -461,6 +489,7 @@ export const DataService = {
       (d) =>
         d.value != null &&
         !d.isOutlier &&
+        !d.isWaterSpike &&
         d.date instanceof Date &&
         !isNaN(d.date),
     );

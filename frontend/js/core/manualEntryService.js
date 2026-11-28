@@ -12,12 +12,24 @@ function load() {
   }
 }
 
-function save(entries) {
+function _pushToServer(entries) {
+  if (typeof window === "undefined" || typeof fetch !== "function") return;
+  fetch("/api/manual-entries", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ entries }),
+  }).catch(() => {
+    // Offline or static hosting — localStorage remains authoritative
+  });
+}
+
+function save(entries, { push = true } = {}) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
   } catch {
     // Quota exceeded — silently ignore
   }
+  if (push) _pushToServer(entries);
 }
 
 export const CONTEXT_TAGS = [
@@ -29,6 +41,20 @@ export const CONTEXT_TAGS = [
 ];
 
 export const ManualEntryService = {
+  async syncFromServer() {
+    if (typeof window === "undefined" || typeof fetch !== "function") return;
+    try {
+      const res = await fetch(`/api/manual-entries?t=${Date.now()}`, { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!data?.entries || typeof data.entries !== "object") return;
+      const local = load();
+      const merged = { ...data.entries, ...local };
+      save(merged, { push: false });
+    } catch {
+      // Static deploy or offline — skip silently
+    }
+  },
   /**
    * Returns the raw stored entries object: { "YYYY-MM-DD": { weight?, calories?, protein?, carbs?, fat?, tags? } }
    */

@@ -87,7 +87,11 @@ export const ChartInteractions = {
 
     let tt = `<strong>${Utils.formatDateLong(d.date)}</strong>`;
     if (d._metricMode) {
-      tt += `<div style="margin-top: 4px;">${d._metricLabel}: ${Utils.formatValue(d.value, 0)} ${d._metricUnit}</div>`;
+      const decimals = d._metricMode === "rate" ? 2 : 0;
+      tt += `<div style="margin-top: 4px;">${d._metricLabel}: ${Utils.formatValue(d.value, decimals)} ${d._metricUnit}</div>`;
+      if (d._metricMode === "rate" && d.rateMovingAverage != null) {
+        tt += `<div>Moving Avg: ${Utils.formatValue(d.rateMovingAverage, 2)} kg/wk</div>`;
+      }
       tt += `<hr class="tooltip-hr"><div class="note pinned-note">Click to inspect this day.</div>`;
       TooltipManager.show(tt, event);
       return;
@@ -99,7 +103,7 @@ export const ChartInteractions = {
       const dev = d.value - d.sma;
       tt += `<div>Deviation: <span class="${dev >= 0 ? "positive" : "negative"}">${dev >= 0 ? "+" : ""}${Utils.formatValue(dev, 1)} KG</span></div>`;
     }
-    if (d.isOutlier) {
+    if (d.isOutlier || d.isWaterSpike) {
       const processedData = Selectors.selectProcessedData(StateManager.getState()) || [];
       const recentCalories = processedData
         .slice(-30)
@@ -109,7 +113,8 @@ export const ChartInteractions = {
         ? recentCalories.reduce((sum, value) => sum + value, 0) / recentCalories.length
         : null;
       const explanation = explainOutlier(d, avgCalories);
-      tt += `<div class="note outlier-note" style="margin-top: 4px;"><strong>Potential Outlier</strong><br>${explanation.narrative}</div>`;
+      const heading = d.isWaterSpike ? "Likely Water Spike" : "Potential Outlier";
+      tt += `<div class="note outlier-note" style="margin-top: 4px;"><strong>${heading}</strong><br>${explanation.narrative}</div>`;
       if (d.outlierThresholdKg != null || d.anomalyScore != null) {
         tt += `<div style="margin-top:4px;">`;
         if (d.outlierThresholdKg != null) {

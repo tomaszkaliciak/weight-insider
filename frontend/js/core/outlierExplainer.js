@@ -11,13 +11,22 @@
  * @returns {{ severity: string, narrative: string }}
  */
 export function explainOutlier(dataPoint, avgCalories = null) {
-    if (!dataPoint || !dataPoint.isOutlier) {
+    if (!dataPoint || (!dataPoint.isOutlier && !dataPoint.isWaterSpike)) {
         return { severity: 'none', narrative: '' };
     }
 
-    const { value, sma, stdDev, calorieIntake, anomalyScore, outlierThresholdKg } = dataPoint;
+    const { value, sma, stdDev, calorieIntake, anomalyScore, outlierThresholdKg, isWaterSpike, tags } = dataPoint;
     if (value == null || sma == null) {
         return { severity: 'low', narrative: 'Statistical anomaly detected.' };
+    }
+
+    if (isWaterSpike) {
+        const diffKg = (value - sma).toFixed(2);
+        const tagNote = Array.isArray(tags) && tags.length ? ` (${tags.join(', ')})` : '';
+        return {
+            severity: 'medium',
+            narrative: `Water / glycogen spike (+${diffKg} kg above trend)${tagNote}. Temporary fluid retention — excluded from regression slope.`,
+        };
     }
 
     const effectiveSigma = stdDev != null && stdDev > 0

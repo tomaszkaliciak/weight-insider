@@ -2,24 +2,19 @@
 // Orchestrates updates to all chart visuals based on state changes.
 
 import { StateManager } from "../core/stateManager.js";
-import { scales, brushes, zoom, initializeChartSetup } from "./chartSetup.js";
+import { scales, brushes, zoom } from "./chartSetup.js";
 import { ui } from "./uiCache.js";
 import { Utils } from "../core/utils.js";
 import { DomainManager } from "../core/domainManager.js";
 import {
   FocusChartUpdater,
   ContextChartUpdater,
-  BalanceChartUpdater,
-  RateChartUpdater,
-  TDEEDiffChartUpdater,
-  ScatterPlotUpdater,
   setTransitionStateRef,
 } from "./chartUpdaters.js";
 import { CONFIG } from "../config.js";
 import { ChartInteractions } from "../interactions/chartInteractions.js";
 import * as Selectors from "../core/selectors.js";
 import { AdaptiveMacroCoach } from "../core/adaptiveMacroCoach.js";
-import { DataService } from "../core/dataService.js";
 import { VisibilityManager } from "./visibilityManager.js";
 import { syncMetricLegend } from "./chartMode.js";
 
@@ -231,7 +226,8 @@ export const MasterUpdater = {
           ui.svg?.select(".y-axis-label").text(
             chartMode === "calories" ? "Calories (kcal)" :
               chartMode === "tdee" ? "TDEE (kcal)" :
-                "Weight (kg)",
+                chartMode === "rate" ? "Rate (kg/wk)" :
+                  "Weight (kg)",
           );
 
           if (chartMode !== "weight") {
@@ -240,18 +236,25 @@ export const MasterUpdater = {
                 ...d,
                 value: chartMode === "calories"
                   ? d.calorieIntake
-                  : (d.adaptiveTDEE ?? d.googleFitTDEE ?? d.trendTDEE),
+                  : chartMode === "rate"
+                    ? d.smoothedWeeklyRate
+                    : (d.adaptiveTDEE ?? d.googleFitTDEE ?? d.trendTDEE),
                 _metricMode: chartMode,
-                _metricLabel: chartMode === "calories" ? "Calories" : "TDEE",
-                _metricUnit: "kcal",
+                _metricLabel: chartMode === "calories" ? "Calories" : chartMode === "rate" ? "Weekly Rate" : "TDEE",
+                _metricUnit: chartMode === "rate" ? "kg/wk" : "kcal",
               }))
               .filter((d) => d.value != null);
+            const plan = AdaptiveMacroCoach.calculatePlan(stateSnapshot);
             const targetCalories = chartMode === "calories"
-              ? (AdaptiveMacroCoach.calculatePlan(stateSnapshot)?.avgDailyCalorieTarget ?? null)
+              ? (plan?.avgDailyCalorieTarget ?? null)
+              : null;
+            const targetRate = chartMode === "rate"
+              ? (plan?.targetRateKgWk ?? goal?.targetRate ?? null)
               : null;
             FocusChartUpdater.updateMetricMode(metricData, chartMode, {
               ...options,
               targetCalories,
+              targetRate,
             });
             ui.annotationsGroup?.style("display", "none");
             ui.plateauGroup?.style("display", "none");
@@ -266,6 +269,7 @@ export const MasterUpdater = {
           } else {
             ui.smaLine?.style("stroke", null).style("filter", null);
             ui.goalLine?.style("stroke", null).style("stroke-dasharray", null).style("stroke-width", null);
+            ui.trendLine1?.style("stroke", null).style("stroke-dasharray", null).style("stroke-width", null).style("opacity", null);
             ui.metricOverlayLine?.style("display", "none").attr("d", "");
             ui.phaseBandGroup?.style("display", null);
             syncMetricLegend("weight");
@@ -323,49 +327,6 @@ export const MasterUpdater = {
           }
         }
 
-        // Update Secondary Charts (only if visible)
-        const isBalanceVisible = VisibilityManager.isVisible(ui.balanceChartContainer?.node());
-        if (isBalanceVisible) {
-          const { width: balWidth } = _getChartDimensionsFromScales("balance");
-          BalanceChartUpdater.updateAxes(balWidth);
-          BalanceChartUpdater.updateChart(filteredData, balWidth, options);
-        }
-
-        const isRateVisible = VisibilityManager.isVisible(ui.rateChartContainer?.node());
-        if (isRateVisible) {
-          const { width: rateWidth } = _getChartDimensionsFromScales("rate");
-          RateChartUpdater.updateAxes(rateWidth);
-          RateChartUpdater.updateChart(filteredData, rateWidth, options);
-          RateChartUpdater.addHoverDots(filteredData);
-        }
-
-        const isTdeeDiffVisible = VisibilityManager.isVisible(ui.tdeeDiffContainer?.node());
-        if (isTdeeDiffVisible) {
-          const { width: tdeeWidth } = _getChartDimensionsFromScales("tdeeDiff");
-          TDEEDiffChartUpdater.updateAxes(tdeeWidth);
-          TDEEDiffChartUpdater.updateChart(filteredData, options);
-          TDEEDiffChartUpdater.addHoverDots(filteredData);
-        }
-
-        // Update Correlation Scatter Plot (if visible)
-        const isScatterVisible = VisibilityManager.isVisible(ui.correlationScatterContainer?.node());
-        if (isScatterVisible) {
-          const scatterData = Selectors.selectCorrelationScatterData(stateSnapshot) || [];
-          ui.correlationScatterContainer?.select(".scatter-empty-state").remove();
-          if (scatterData.length > 0 && scales.xScatter && scales.yScatter) {
-            ui.correlationScatterSvg?.style("display", null);
-            DomainManager._setScatterPlotDomains(stateSnapshot);
-            ScatterPlotUpdater.updateAxes();
-            ScatterPlotUpdater.updateChart(scatterData, options);
-          } else {
-            ui.correlationScatterSvg?.style("display", "none");
-            ui.correlationScatterContainer
-              ?.append("div")
-              .attr("class", "scatter-empty-state chart-empty-state")
-              .text("Need at least 2 overlapping weeks of net calorie balance and weight rate data in this range.");
-          }
-        }
-
         // Sync & UI Helpers
         if (!options.isInteractive) {
           ChartInteractions.syncBrushAndZoomToFocus();
@@ -388,13 +349,9 @@ export const MasterUpdater = {
   init() {
     VisibilityManager.init();
 
-    // Start observing main containers to trigger updates when they come into view
+    // Start observing main chart container
     const observerCallback = () => MasterUpdater.updateAllCharts();
     if (ui.chartContainer) VisibilityManager.observe(ui.chartContainer.node(), observerCallback);
-    if (ui.balanceChartContainer) VisibilityManager.observe(ui.balanceChartContainer.node(), observerCallback);
-    if (ui.rateChartContainer) VisibilityManager.observe(ui.rateChartContainer.node(), observerCallback);
-    if (ui.tdeeDiffContainer) VisibilityManager.observe(ui.tdeeDiffContainer.node(), observerCallback);
-    if (ui.correlationScatterContainer) VisibilityManager.observe(ui.correlationScatterContainer.node(), observerCallback);
 
     const directUpdateEvents = [
       "state:displayStatsUpdated",
@@ -417,23 +374,6 @@ export const MasterUpdater = {
         MasterUpdater.updateAllCharts({ isInteractive: false });
       });
     });
-
-    StateManager.subscribeToSpecificEvent("state:correlationDataUpdated", (payload) => {
-      const isScatterVisible = VisibilityManager.isVisible(ui.correlationScatterContainer?.node());
-      if (!isScatterVisible) return;
-
-      try {
-        const stateSnapshot = StateManager.getState();
-        if (payload.data && scales.xScatter && scales.yScatter) {
-          DomainManager._setScatterPlotDomains(stateSnapshot);
-          ScatterPlotUpdater.updateAxes();
-          ScatterPlotUpdater.updateChart(payload.data);
-        }
-      } catch (error) {
-        console.error("[MasterUpdater] Error updating scatter plot:", error);
-      }
-    },
-    );
 
     StateManager.subscribeToSpecificEvent("state:initializationComplete", () => {
       setTimeout(() => MasterUpdater.updateAllCharts({ isInteractive: false }), 50);

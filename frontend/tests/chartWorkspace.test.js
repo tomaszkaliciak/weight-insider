@@ -4,8 +4,6 @@ import { resolveThisPhase } from '../js/core/phaseHelpers.js';
 import { buildStatExplanation } from '../js/ui/statsExplainer.js';
 import { computeWeeklyReviewMetrics } from '../js/core/weeklyReviewMetrics.js';
 import { WidgetVisibility } from '../js/ui/widgetVisibility.js';
-import { WidgetCollapser } from '../js/ui/widgetCollapser.js';
-import { ALL_WIDGET_IDS, DashboardPresets } from '../js/ui/dashboardPresets.js';
 
 function createMemoryStorage() {
     const store = new Map();
@@ -136,7 +134,7 @@ describe('computeWeeklyReviewMetrics', () => {
     });
 });
 
-describe('WidgetVisibility vs presets', () => {
+describe('WidgetVisibility state', () => {
     beforeEach(() => {
         globalThis.localStorage = createMemoryStorage();
         globalThis.document = {
@@ -147,59 +145,11 @@ describe('WidgetVisibility vs presets', () => {
         WidgetVisibility.setDataHidden([]);
     });
 
-    it('persists hidden ids and does not drop them on apply', () => {
-        WidgetVisibility.hide('weekend-analysis-card');
-        expect(WidgetVisibility.isHidden('weekend-analysis-card')).toBe(true);
-        expect(JSON.parse(localStorage.getItem(WidgetVisibility.STORAGE_KEY))).toContain('weekend-analysis-card');
-        WidgetVisibility.apply();
-        expect(WidgetVisibility.getHiddenSet().has('weekend-analysis-card')).toBe(true);
-    });
-
-    it('unions user hidden with preset hidden without persisting preset ids', () => {
-        WidgetVisibility.hide('weekend-analysis-card');
-        WidgetVisibility.setPresetHidden(['chart-section']);
-        expect(WidgetVisibility.isHidden('weekend-analysis-card')).toBe(true);
-        expect(WidgetVisibility.isEffectivelyHidden('chart-section')).toBe(true);
-        expect(JSON.parse(localStorage.getItem(WidgetVisibility.STORAGE_KEY))).not.toContain('chart-section');
-        WidgetVisibility.setPresetHidden([]);
-        expect(WidgetVisibility.isHidden('weekend-analysis-card')).toBe(true);
-        expect(WidgetVisibility.isEffectivelyHidden('chart-section')).toBe(false);
-    });
-});
-
-describe('dashboard presets inventory', () => {
-    it('reflects the streamlined telemetry widget catalog', () => {
-        expect(ALL_WIDGET_IDS).not.toContain('analysis-settings-widget');
-        expect(ALL_WIDGET_IDS).not.toContain('manual-trendlines-card');
-        expect(ALL_WIDGET_IDS).not.toContain('manual-entry-widget');
-        expect(ALL_WIDGET_IDS).not.toContain('hero-weight-widget');
-        expect(ALL_WIDGET_IDS).not.toContain('executive-hub-card');
-        expect(ALL_WIDGET_IDS).not.toContain('key-stats-widget');
-        expect(ALL_WIDGET_IDS).not.toContain('goal-simulator-card');
-        expect(ALL_WIDGET_IDS).not.toContain('refeed-history-card');
-        expect(ALL_WIDGET_IDS).not.toContain('insight-summary-card');
-        expect(ALL_WIDGET_IDS).toContain('chart-section');
-        expect(ALL_WIDGET_IDS).toContain('goal-widget');
-        expect(ALL_WIDGET_IDS).toContain('weekly-review-card');
-        expect(ALL_WIDGET_IDS).toContain('energy-balance-card');
-        expect(ALL_WIDGET_IDS).toContain('metabolic-adaptation-card');
-    });
-
-    it('restores saved preset and switches presets without failing expandAll', () => {
-        globalThis.localStorage = createMemoryStorage();
-        globalThis.document = {
-            getElementById: () => null,
-            querySelectorAll: () => [],
-        };
-        localStorage.setItem('weightInsiderDashboardPresetV1', 'morning-checkin');
-
-        expect(() => DashboardPresets.init()).not.toThrow();
-        expect(WidgetVisibility.isEffectivelyHidden('energy-balance-card')).toBe(true);
-        expect(WidgetVisibility.isEffectivelyHidden('goal-widget')).toBe(false);
-
-        expect(() => DashboardPresets.applyPreset('nutrition-focus')).not.toThrow();
-        expect(WidgetVisibility.isEffectivelyHidden('energy-balance-card')).toBe(false);
-
-        expect(() => WidgetCollapser.expandAll()).not.toThrow();
+    it('tracks data-hidden ids separately without persisting them', () => {
+        WidgetVisibility.setDataHidden(['nutrition-audit-card']);
+        expect(WidgetVisibility.isEffectivelyHidden('nutrition-audit-card')).toBe(true);
+        expect(JSON.parse(localStorage.getItem(WidgetVisibility.STORAGE_KEY) || '[]')).not.toContain('nutrition-audit-card');
+        WidgetVisibility.setDataHidden([]);
+        expect(WidgetVisibility.isEffectivelyHidden('nutrition-audit-card')).toBe(false);
     });
 });

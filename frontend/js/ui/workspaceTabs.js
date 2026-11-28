@@ -11,7 +11,7 @@ const VALID_TABS = ["overview", "nutrition", "analytics"];
 const TAB_CONFIG = [
   { id: "overview", label: "Overview" },
   { id: "nutrition", label: "Nutrition" },
-  { id: "analytics", label: "Analytics" },
+  { id: "analytics", label: "Lab" },
 ];
 
 export const WorkspaceTabs = {

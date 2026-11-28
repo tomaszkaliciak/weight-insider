@@ -197,8 +197,14 @@ export const EventHandlers = {
     });
     d3.selectAll('.chart-mode-btn[data-chart-mode]').on('click', function () {
       const chartMode = setChartMode(this.getAttribute('data-chart-mode') || 'weight');
+      const labels = {
+        weight: 'Showing weight trend.',
+        calories: 'Showing calories over time.',
+        tdee: 'Showing TDEE over time.',
+        rate: 'Showing weekly rate of change.',
+      };
       Utils.showStatusMessage(
-        chartMode === 'weight' ? 'Showing weight trend.' : `Showing ${chartMode === 'tdee' ? 'TDEE' : 'calories'} over time.`,
+        labels[chartMode] || 'Showing weight trend.',
         "info",
         1800,
       );

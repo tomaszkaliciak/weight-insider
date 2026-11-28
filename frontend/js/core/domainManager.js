@@ -142,6 +142,25 @@ export const DomainManager = {
     const chartMode = Selectors.selectChartMode(stateSnapshot);
 
     if (chartMode !== "weight") {
+      if (chartMode === "rate") {
+        const plan = AdaptiveMacroCoach.calculatePlan(stateSnapshot);
+        const goalTargetRate = plan?.targetRateKgWk ?? stateSnapshot.goal?.targetRate ?? null;
+        const rateValues = filteredData
+          .flatMap((d) => [d.smoothedWeeklyRate, d.rateMovingAverage])
+          .concat([0])
+          .concat(goalTargetRate != null && isFinite(goalTargetRate) ? [goalTargetRate] : [])
+          .filter((value) => value != null && isFinite(value));
+        if (rateValues.length) {
+          const extent = d3.extent(rateValues);
+          const span = Math.max(0.4, (extent[1] ?? 0.5) - (extent[0] ?? -0.5));
+          const padding = span * 0.15;
+          scales.y.domain([extent[0] - padding, extent[1] + padding]).nice(Math.max(Math.floor(height / 40), 5));
+          return;
+        }
+        scales.y.domain([-1, 0.5]).nice();
+        return;
+      }
+
       const accessor = (d) => {
         const primary = chartMode === "calories"
           ? d.calorieIntake

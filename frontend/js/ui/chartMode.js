@@ -35,6 +35,14 @@ export function syncMetricLegend(chartMode) {
       <span class="chart-legend-swatch chart-legend-swatch--wearable"></span> Wearable
       <span class="chart-legend-ring"></span> Ring = large disagreement
     `;
+  } else if (chartMode === "rate") {
+    el.hidden = false;
+    el.removeAttribute("hidden");
+    el.innerHTML = `
+      <span class="chart-legend-swatch chart-legend-swatch--rate"></span> Weekly Rate (kg/wk)
+      <span class="chart-legend-swatch chart-legend-swatch--wearable"></span> Moving Avg
+      <span class="chart-legend-swatch chart-legend-swatch--target"></span> Strategy Target
+    `;
   } else {
     el.hidden = true;
     el.setAttribute("hidden", "");
@@ -43,7 +51,7 @@ export function syncMetricLegend(chartMode) {
 }
 
 export function setChartMode(mode) {
-  const next = ["weight", "calories", "tdee"].includes(mode) ? mode : "weight";
+  const next = ["weight", "calories", "tdee", "rate"].includes(mode) ? mode : "weight";
   syncChartModeButtons(next);
   syncMetricLegend(next);
   StateManager.dispatch({ type: ActionTypes.SET_CHART_MODE, payload: next });

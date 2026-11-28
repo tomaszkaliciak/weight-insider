@@ -3,6 +3,7 @@
 // what-if scenario has been pinned via GoalSimulatorRenderer.
 
 import { StateManager } from "../../core/stateManager.js";
+import * as Selectors from "../../core/selectors.js";
 import { scales } from "../chartSetup.js";
 import { ui } from "../uiCache.js";
 import * as d3 from "d3";
@@ -10,13 +11,16 @@ import * as d3 from "d3";
 const LINE_ID = "what-if-overlay-path";
 const LABEL_ID = "what-if-overlay-label";
 
-function _draw(overlay) {
+function _draw(overlay, stateSnapshot = null) {
   const chartArea = ui.chartArea;
   if (!chartArea || !scales.x || !scales.y) return;
 
   // Remove previous
   chartArea.select(`#${LINE_ID}`).remove();
   chartArea.select(`#${LABEL_ID}`).remove();
+
+  const state = stateSnapshot || StateManager.getState();
+  if (Selectors.selectChartMode(state) !== "weight") return;
 
   if (!overlay || !overlay.points?.length) return;
 
@@ -63,9 +67,14 @@ export const WhatIfOverlayRenderer = {
     StateManager.subscribeToSpecificEvent("state:simulationOverlayChanged", ({ overlay }) => {
       _draw(overlay);
     });
-    // Redraw on chart updates (range change, resize) — overlay data is in state
+    // Redraw on chart updates (range change, resize, mode switch)
     StateManager.subscribeToSpecificEvent("state:filteredDataChanged", () => {
-      _draw(StateManager.getState().simulationOverlay);
+      const s = StateManager.getState();
+      _draw(s.simulationOverlay, s);
+    });
+    StateManager.subscribeToSpecificEvent("state:chartModeChanged", () => {
+      const s = StateManager.getState();
+      _draw(s.simulationOverlay, s);
     });
   },
 };

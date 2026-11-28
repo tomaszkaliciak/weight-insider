@@ -89,7 +89,7 @@ function render(day) {
   const avgCalories = recentCalories.length
     ? recentCalories.reduce((a, b) => a + b, 0) / recentCalories.length
     : null;
-  const outlier = day.isOutlier ? explainOutlier(day, avgCalories) : null;
+  const outlier = (day.isOutlier || day.isWaterSpike) ? explainOutlier(day, avgCalories) : null;
   const manual = ManualEntryService.getAll()[dateStr] || {};
   const disagreeKcal = tdeeDisagreementKcal(day);
   const dailyTarget = AdaptiveMacroCoach.calculatePlan(StateManager.getState())?.avgDailyCalorieTarget ?? null;

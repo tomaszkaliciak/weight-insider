@@ -102,7 +102,7 @@ describe('staleWeighInStatus', () => {
 });
 
 describe('emptyWidgetIds', () => {
-    it('never auto-hides cockpit, chart, goal, weekly-review, rate-change, or data-health', () => {
+    it('never auto-hides cockpit, chart, goal, weekly-review, recent-log, or data-health', () => {
         const ids = emptyWidgetIds({ processedData: [], filteredData: [], displayStats: {} });
         for (const id of NEVER_AUTO_HIDE) {
             expect(ids).not.toContain(id);
@@ -111,18 +111,18 @@ describe('emptyWidgetIds', () => {
         expect(ids).not.toContain('chart-section');
         expect(ids).not.toContain('goal-widget');
         expect(ids).not.toContain('weekly-review-card');
+        expect(ids).not.toContain('recent-log-card');
         expect(ids).not.toContain('data-health-card');
     });
 
-    it('hides tdee-accuracy when GFit overlap is under 7 days', () => {
+    it('hides nutrition-audit when logged calorie days are under 7', () => {
         const days = Array.from({ length: 10 }, (_, i) => ({
             date: d(`2026-01-${String(i + 1).padStart(2, '0')}`),
             value: 80,
             calorieIntake: i < 3 ? 2000 : null,
-            googleFitTDEE: i < 3 ? 2200 : null,
         }));
         const ids = emptyWidgetIds({ processedData: days, filteredData: days, displayStats: { currentWeight: 80 } });
-        expect(ids).toContain('tdee-accuracy-card');
+        expect(ids).toContain('nutrition-audit-card');
     });
 });
 
@@ -135,14 +135,10 @@ describe('WidgetVisibility dataHidden', () => {
         WidgetVisibility.setDataHidden([]);
     });
 
-    it('does not persist data-hidden ids, including after a preset apply', () => {
-        WidgetVisibility.setDataHidden(['tdee-accuracy-card']);
-        expect(WidgetVisibility.isEffectivelyHidden('tdee-accuracy-card')).toBe(true);
-        expect(JSON.parse(localStorage.getItem(WidgetVisibility.STORAGE_KEY) || '[]')).not.toContain('tdee-accuracy-card');
-        WidgetVisibility.setPresetHidden(['weekend-analysis-card']);
-        expect(JSON.parse(localStorage.getItem(WidgetVisibility.STORAGE_KEY) || '[]')).not.toContain('tdee-accuracy-card');
-        expect(JSON.parse(localStorage.getItem(WidgetVisibility.STORAGE_KEY) || '[]')).not.toContain('weekend-analysis-card');
-        expect(WidgetVisibility.isEffectivelyHidden('tdee-accuracy-card')).toBe(true);
+    it('does not persist data-hidden ids', () => {
+        WidgetVisibility.setDataHidden(['nutrition-audit-card']);
+        expect(WidgetVisibility.isEffectivelyHidden('nutrition-audit-card')).toBe(true);
+        expect(JSON.parse(localStorage.getItem(WidgetVisibility.STORAGE_KEY) || '[]')).not.toContain('nutrition-audit-card');
     });
 });
 

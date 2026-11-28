@@ -15,51 +15,37 @@ import { MasterUpdater } from "./ui/masterUpdater.js";
 import { StatsDisplayRenderer } from "./ui/renderers/statsDisplayRenderer.js";
 import { AnnotationListRenderer } from "./ui/renderers/annotationListRenderer.js";
 import { PeriodizationRenderer } from "./ui/renderers/periodizationRenderer.js";
-import { PeriodComparisonRenderer } from "./ui/renderers/periodComparisonRenderer.js";
 import { GoalAlertRenderer } from "./ui/renderers/goalAlertRenderer.js";
 import { GoalInlineStatusRenderer } from "./ui/renderers/goalInlineStatusRenderer.js";
 import { GoalHistoryRenderer } from "./ui/renderers/goalHistoryRenderer.js";
-import { WeekendAnalysisRenderer } from "./ui/renderers/weekendAnalysisRenderer.js";
-import { CalorieAuditRenderer } from "./ui/renderers/calorieAuditRenderer.js";
 import { DataHealthRenderer } from "./ui/renderers/dataHealthRenderer.js";
-import { MonthlyReportRenderer } from "./ui/renderers/monthlyReportRenderer.js";
-import { TdeeAccuracyRenderer } from "./ui/renderers/tdeeAccuracyRenderer.js";
 import { CalorieHeatmapRenderer } from "./ui/renderers/calorieHeatmapRenderer.js";
+import { RecentLogTableRenderer } from "./ui/renderers/recentLogTableRenderer.js";
+import { NutritionAuditRenderer } from "./ui/renderers/nutritionAuditRenderer.js";
 import { Utils } from "./core/utils.js";
 import { CONFIG } from "./config.js";
 import * as Selectors from "./core/selectors.js";
 import { ResizeHandler } from "./interactions/resizeHandler.js";
-import { SidebarTabs } from "./ui/sidebarTabs.js";
 import { ProgressRing } from "./ui/components/progressRing.js";
-import { QuickStatsRenderer } from "./ui/renderers/quickStatsRenderer.js";
 import { KeyboardNav } from "./interactions/keyboardNav.js";
-import { SparklineRenderer } from "./ui/renderers/sparklineRenderer.js";
-import { EnergyBalanceRenderer } from "./ui/renderers/energyBalanceRenderer.js";
 import { WeeklyReviewRenderer } from "./ui/renderers/weeklyReviewRenderer.js";
 import { TodayGlanceRenderer } from "./ui/renderers/todayGlanceRenderer.js";
-import { CorrelationMatrixRenderer } from "./ui/renderers/correlationMatrixRenderer.js";
 import { MetabolicAdaptationRenderer } from "./ui/renderers/metabolicAdaptationRenderer.js";
 import { GoalSimulatorRenderer } from "./ui/renderers/goalSimulatorRenderer.js";
 import { DataTableModal } from "./ui/dataTableModal.js";
 import { WeeklyCheckinModal } from "./ui/weeklyCheckinModal.js";
 import { StrategyModal } from "./ui/strategyModal.js";
 import { ChartControls } from "./ui/chartControls.js";
-import { VitalStatsEnricher } from "./ui/renderers/vitalStatsEnricher.js";
-import { WidgetCollapser } from "./ui/widgetCollapser.js";
 import { WidgetVisibility } from "./ui/widgetVisibility.js";
 import { WorkspaceTabs } from "./ui/workspaceTabs.js";
 import { MobileNav } from "./ui/mobileNav.js";
 import { ManualEntryService } from "./core/manualEntryService.js";
-import { MacroSummaryRenderer } from "./ui/renderers/macroSummaryRenderer.js";
-import { ProteinAdequacyRenderer } from "./ui/renderers/proteinAdequacyRenderer.js";
-import { WidgetOrderManager } from "./ui/widgetOrderManager.js";
-import { DashboardPresets } from "./ui/dashboardPresets.js";
 import { DateInputUX } from "./interactions/dateInputUX.js";
 import { SettingsService } from "./core/settingsService.js";
 import { SettingsPanel } from "./ui/settingsPanel.js";
 import { CalorieBudgetChip } from "./ui/calorieBudgetChip.js";
-import { RefeedRecommenderRenderer } from "./ui/renderers/refeedRecommenderRenderer.js";
 import { WhatIfOverlayRenderer } from "./ui/renderers/whatIfOverlayRenderer.js";
+import { QuickMode } from "./ui/quickMode.js";
 import { CommandPalette } from "./ui/components/commandPalette.js";
 import { DayInspector } from "./ui/dayInspector.js";
 import { StatsExplainer } from "./ui/statsExplainer.js";
@@ -110,6 +96,12 @@ function safeInit(renderer, containerId) {
  */
 async function initialize() {
   try {
+    if (QuickMode.isActive()) {
+      ThemeManager.init();
+      await QuickMode.mount();
+      return;
+    }
+
     // 1. Cache UI Elements
     cacheSelectors();
     if (!ui.body || !ui.chartContainer) {
@@ -118,24 +110,10 @@ async function initialize() {
       );
     }
 
-    // 1a. Apply saved widget order BEFORE collapse/renderers so DOM order is stable.
-    WidgetOrderManager.applyOrder();
-
-    // 1b. Initialize Sidebar Tabs
-    SidebarTabs.init();
-
-    // 1c. Initialize Chart Controls (Fullscreen, etc.)
+    // Initialize Chart Controls, Workspace Tabs & Mobile Navigation
     ChartControls.init();
-
-    // 1d. Initialize Widget Collapse/Expand & Workspace Tabs
-    WidgetCollapser.init();
     WidgetVisibility.init();
-
-    // 1d-ii. Dashboard presets (must run after WidgetCollapser.init so it can override)
-    DashboardPresets.init();
     WorkspaceTabs.init();
-
-    // 1e. Mobile navigation FAB
     MobileNav.init();
 
     DateInputUX.init();
@@ -190,40 +168,30 @@ async function initialize() {
     StatsDisplayRenderer.init();
     GoalAlertRenderer.init();
     GoalInlineStatusRenderer.init();
-    VitalStatsEnricher.init();
     GoalHistoryRenderer.init();
-    TdeeAccuracyRenderer.init();
     ProgressRing.init();
-    QuickStatsRenderer.init();
     KeyboardNav.init();
-    SparklineRenderer.init();
     DataTableModal.init();
     WeeklyCheckinModal.init();
     StrategyModal.init();
 
-    // Non-deferred renderers for sidebars/goal
+    // Renderers across tabs
     PeriodizationRenderer.init();
-    PeriodComparisonRenderer.init();
-    WeekendAnalysisRenderer.init();
-    CalorieAuditRenderer.init();
     DataHealthRenderer.init();
-    MonthlyReportRenderer.init();
     MetabolicAdaptationRenderer.init();
     GoalSimulatorRenderer.init();
 
-    // --- Deferred: bento widgets across tabs ---
-    lazyInit(EnergyBalanceRenderer,    'energy-balance-card');
-    lazyInit(MacroSummaryRenderer,     'macro-summary-card');
-    lazyInit(ProteinAdequacyRenderer,  'protein-adequacy-card');
+    // --- Deferred: workspace tab modules ---
+    lazyInit(RecentLogTableRenderer,   'recent-log-card');
+    lazyInit(NutritionAuditRenderer,   'nutrition-audit-card');
     lazyInit(WeeklyReviewRenderer,     'weekly-review-card');
     lazyInit(CalorieHeatmapRenderer,   'calorie-heatmap-card');
-    lazyInit(CorrelationMatrixRenderer,  'correlation-matrix-card');
-    lazyInit(RefeedRecommenderRenderer,  'refeed-recommender-card');
 
     // What-If overlay: subscribes to state, draws on main chart when pinned.
     WhatIfOverlayRenderer.init();
 
     // 7. Fetch and Process Data
+    await ManualEntryService.syncFromServer();
     const fetchedRaw = await DataService.fetchData();
     // Overlay any manually-entered records (localStorage) onto the fetched data.
     const rawDataObjects = ManualEntryService.mergeInto(fetchedRaw);
@@ -323,11 +291,6 @@ async function initialize() {
 
     // 14. Final Signal: Initialization Complete -> Triggers initial calculations/renders
     StateManager.dispatch({ type: "INITIALIZATION_COMPLETE" });
-    // Initial stats calc (StatsManager) and render (MasterUpdater) are triggered by this event via subscriptions.
-
-    // 15. Enable drag-and-drop reordering now that all renderers and content are in place.
-    WidgetOrderManager.initSortable();
-
   } catch (error) {
     console.error(`[Main Init] Initialization failed"`, error);
     StateManager.dispatch({ type: "INITIALIZATION_FAILED" });

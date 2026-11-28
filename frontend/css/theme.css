@@ -390,6 +390,51 @@ button.hub-metric {
     border-top: 2px dashed var(--primary-color);
     height: 0;
 }
+.chart-legend-swatch--rate {
+    background: var(--goal-color, var(--primary-color));
+}
+
+.chart-whatif-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+    padding: 8px 12px;
+    background: var(--panel-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    font-size: 0.78rem;
+}
+
+.chart-whatif-label {
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: 0.68rem;
+    color: var(--text-muted);
+}
+
+.chart-whatif-slider-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.chart-whatif-slider-wrap input[type="range"] {
+    width: 140px;
+}
+
+.chart-whatif-preview {
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+    flex: 1 1 200px;
+}
+
+.chart-whatif-reset {
+    padding: 3px 10px;
+    font-size: 0.72rem;
+}
 
 .bento-widget.widget-hidden {
     display: none !important;
@@ -699,8 +744,9 @@ button.hub-metric.stat-explain-btn {
 }
 
 .bento-widget {
-    border-radius: 10px !important;
+    border-radius: 6px !important;
     font-variant-numeric: tabular-nums;
+    box-shadow: none !important;
 }
 
 .btn-header-action {
@@ -739,6 +785,435 @@ button.hub-metric.stat-explain-btn {
 }
 
 /* Remove decorative preset chrome inside header when cramped */
+/* ============================================================
+   PRECISION HAIRLINE RE-SKIN & CONSOLIDATED MODULE STYLES
+   ============================================================ */
+
+.range-presets {
+    border-radius: 6px;
+    padding: 3px;
+}
+
+.preset-btn,
+.btn-primary,
+.btn-secondary,
+.workspace-tab-btn,
+.chart-mode-btn {
+    border-radius: 6px;
+}
+
+.modal-content,
+.command-palette-dialog,
+.di-card,
+.chart-container {
+    border-radius: 6px;
+    box-shadow: none;
+}
+
+input,
+select,
+textarea {
+    border-radius: 4px;
+}
+
+/* Water spike raw weight dot ring */
+.raw-dot--waterspike {
+    fill: transparent !important;
+    stroke: var(--warning-color);
+    stroke-width: 2px;
+}
+
+/* Inline What-If simulation bar directly under Focus chart */
+.chart-whatif-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 8px 12px;
+    margin-top: 8px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: var(--bg-tertiary);
+    font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.chart-whatif-label {
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: 0.68rem;
+    color: var(--text-muted);
+}
+
+.chart-whatif-slider {
+    flex: 1 1 160px;
+    min-width: 140px;
+    accent-color: var(--primary-color);
+    cursor: pointer;
+}
+
+.chart-whatif-readout {
+    color: var(--text-primary);
+    font-weight: 600;
+    min-width: 150px;
+}
+
+.chart-whatif-reset {
+    padding: 4px 10px;
+    font-size: 0.72rem;
+}
+
+/* 14-Day Inline Editable Ledger (Nutrition tab) */
+.ledger-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.ledger-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.ledger-table th {
+    text-align: left;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    padding: 6px 6px 8px;
+    border-bottom: 1px solid var(--border-color);
+    white-space: nowrap;
+}
+
+.ledger-table td {
+    padding: 4px 6px;
+    border-bottom: 1px solid color-mix(in srgb, var(--border-color) 65%, transparent);
+    vertical-align: middle;
+}
+
+.ledger-table tbody tr:hover {
+    background: color-mix(in srgb, var(--primary-color) 4%, transparent);
+}
+
+.ledger-date-cell {
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
+}
+
+.ledger-num-muted {
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.ledger-flag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    margin-left: 4px;
+    border-radius: 3px;
+    font-size: 0.65rem;
+    font-weight: 700;
+}
+
+.ledger-flag.water {
+    background: hsla(var(--hue-accent), 70%, 55%, 0.16);
+    color: var(--warning-color);
+    border: 1px solid hsla(var(--hue-accent), 70%, 55%, 0.35);
+}
+
+.ledger-flag.outlier {
+    background: hsla(var(--hue-tertiary), 70%, 55%, 0.16);
+    color: var(--danger-color);
+    border: 1px solid hsla(var(--hue-tertiary), 70%, 55%, 0.35);
+}
+
+.ledger-input {
+    width: 74px;
+    padding: 4px 6px;
+    box-sizing: border-box;
+    font-size: 0.78rem;
+    font-family: var(--font-mono, monospace);
+    font-variant-numeric: tabular-nums;
+    background: transparent;
+    color: var(--text-primary);
+    border: 1px solid transparent;
+    border-bottom-color: var(--border-color);
+    border-radius: 3px;
+    -moz-appearance: textfield;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.ledger-input::-webkit-outer-spin-button,
+.ledger-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.ledger-input--sm {
+    width: 60px;
+}
+
+.ledger-input:focus {
+    outline: none;
+    background: var(--bg-tertiary);
+    border-color: var(--primary-color);
+}
+
+.ledger-tags-cell {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    min-width: 112px;
+}
+
+.ledger-tag-btn {
+    padding: 2px 5px;
+    font-size: 0.65rem;
+    font-weight: 600;
+    border-radius: 3px;
+    border: 1px solid var(--border-color);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.ledger-tag-btn.active {
+    background: hsla(var(--hue-primary), 60%, 55%, 0.14);
+    border-color: hsla(var(--hue-primary), 60%, 55%, 0.45);
+    color: var(--primary-color);
+}
+
+.ledger-act-cell {
+    text-align: right;
+}
+
+.ledger-open-btn {
+    padding: 2px 6px;
+    font-size: 0.75rem;
+    border-radius: 4px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-tertiary);
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.ledger-open-btn:hover {
+    border-color: var(--primary-color);
+    color: var(--text-primary);
+}
+
+/* Unified Nutrition & Energy Audit Card */
+.na-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.na-block {
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 10px 12px;
+    background: var(--panel-bg);
+}
+
+.na-block-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.na-block-title {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+}
+
+.na-block-head .na-block-title {
+    margin-bottom: 0;
+}
+
+.na-edit-targets-btn {
+    padding: 2px 8px;
+    font-size: 0.7rem;
+}
+
+.na-kv-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.na-kv {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.78rem;
+    padding-bottom: 4px;
+    border-bottom: 1px solid color-mix(in srgb, var(--border-color) 55%, transparent);
+}
+
+.na-kv:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.na-kv span {
+    color: var(--text-secondary);
+}
+
+.na-kv strong {
+    color: var(--text-primary);
+    font-weight: 600;
+    text-align: right;
+}
+
+.na-note {
+    margin: 8px 0 0;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    line-height: 1.4;
+}
+
+.na-macro-form {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-color);
+    align-items: end;
+}
+
+.na-macro-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 0.68rem;
+    color: var(--text-muted);
+}
+
+.na-macro-form input {
+    width: 100%;
+    padding: 4px 6px;
+    font-size: 0.76rem;
+    border: 1px solid var(--border-color);
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+}
+
+/* Ultra-Light /?quick=1 Morning Entry Shell */
+body.quick-mode-body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.quick-shell {
+    width: 100%;
+    max-width: 400px;
+}
+
+.quick-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 16px;
+}
+
+.quick-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.quick-title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+}
+
+.quick-date {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.quick-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.quick-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+}
+
+.quick-field input {
+    width: 100%;
+    padding: 8px 10px;
+    font-size: 1rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    border: 1px solid var(--border-color);
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    border-radius: 4px;
+}
+
+.quick-status {
+    min-height: 18px;
+    font-size: 0.76rem;
+    color: var(--secondary-color);
+}
+
+.quick-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.quick-save-btn {
+    flex: 1;
+}
+
+.quick-open-full {
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
 @media (max-width: 768px) {
     body {
         padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));

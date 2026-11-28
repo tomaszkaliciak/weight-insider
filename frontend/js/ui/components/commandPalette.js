@@ -2,12 +2,15 @@
 // Command Palette (Cmd+K / Ctrl+K) for quick navigation, layout presets,
 // quick data logging, and app action shortcuts.
 
-import { StateManager, ActionTypes } from '../../core/stateManager.js';
-import { DashboardPresets } from '../dashboardPresets.js';
 import { ThemeManager } from '../../core/themeManager.js';
 import { Utils } from '../../core/utils.js';
 import { WeeklyCheckinModal } from '../weeklyCheckinModal.js';
 import { StrategyModal } from '../strategyModal.js';
+import { parseQuickLogInput } from '../../core/quickLogParser.js';
+import { ManualEntryService } from '../../core/manualEntryService.js';
+import { DataService } from '../../core/dataService.js';
+import { UnitFormatter } from '../../core/unitFormatter.js';
+import { SettingsPanel } from '../settingsPanel.js';
 
 export const CommandPalette = {
   _modalEl: null,
@@ -39,7 +42,7 @@ export const CommandPalette = {
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
-          <input type="text" id="command-palette-input" class="command-palette-input" placeholder="Type a command or search widgets (e.g., '30d', 'cut', 'macro', 'log')..." autocomplete="off" />
+          <input type="text" id="command-palette-input" class="command-palette-input" placeholder="Quick log ('73.8 2150 #sodium') or search commands..." autocomplete="off" />
           <kbd class="command-kbd">ESC</kbd>
         </div>
         <div id="command-palette-results" class="command-palette-results"></div>
@@ -147,7 +150,7 @@ export const CommandPalette = {
       // Workspace Tabs
       { id: 'tab-overview', category: 'Workspace Tab', title: 'Switch to Overview Tab', icon: 'TAB', action: () => this._switchTab('overview') },
       { id: 'tab-nutrition', category: 'Workspace Tab', title: 'Switch to Nutrition Tab', icon: 'TAB', action: () => this._switchTab('nutrition') },
-      { id: 'tab-analytics', category: 'Workspace Tab', title: 'Switch to Analytics Tab', icon: 'TAB', action: () => this._switchTab('analytics') },
+      { id: 'tab-analytics', category: 'Workspace Tab', title: 'Switch to Lab Tab', icon: 'TAB', action: () => this._switchTab('analytics') },
 
       // Ranges
       { id: 'range-7', category: 'Range', title: 'Analysis Range: Last 7 Days', icon: '7D', action: () => this._setRangeDays(7) },
@@ -156,11 +159,6 @@ export const CommandPalette = {
       { id: 'range-all', category: 'Range', title: 'Analysis Range: All Data', icon: 'ALL', action: () => this._setRangeDays('all') },
       { id: 'range-phase', category: 'Range', title: 'Analysis Range: This Phase', icon: 'PHS', action: () => this._setRangeDays('phase') },
       { id: 'act-inspect-day', category: 'Action', title: 'Inspect latest day', icon: 'DAY', action: () => this._inspectLatestDay() },
-
-      // Presets
-      { id: 'preset-morning', category: 'Preset View', title: 'Preset: Morning Check-in', icon: 'VIEW', action: () => DashboardPresets.applyPreset('morning-checkin') },
-      { id: 'preset-nutrition', category: 'Preset View', title: 'Preset: Nutrition Focus', icon: 'VIEW', action: () => DashboardPresets.applyPreset('nutrition-focus') },
-      { id: 'preset-deep', category: 'Preset View', title: 'Preset: Deep Dive (All Cards)', icon: 'VIEW', action: () => DashboardPresets.applyPreset('deep-dive') },
     ];
 
     // Add Widget Jump Commands dynamically from DOM
@@ -183,16 +181,31 @@ export const CommandPalette = {
   },
 
   _renderResults() {
-    const query = this._inputEl.value.toLowerCase().trim();
+    const rawQuery = this._inputEl.value.trim();
+    const query = rawQuery.toLowerCase();
     const all = this._getAllCommands();
+
+    const parsedLog = parseQuickLogInput(rawQuery, { unit: UnitFormatter.getUnitLabel() });
+    const quickItems = parsedLog
+      ? [
+          {
+            id: 'quick-log-commit',
+            category: 'Quick Log',
+            icon: '+LOG',
+            title: parsedLog.summary,
+            action: () => this._commitQuickLog(parsedLog),
+          },
+        ]
+      : [];
 
     if (!query) {
       this._filteredItems = all;
     } else {
-      this._filteredItems = all.filter((item) =>
+      const matched = all.filter((item) =>
         item.title.toLowerCase().includes(query) ||
         item.category.toLowerCase().includes(query)
       );
+      this._filteredItems = [...quickItems, ...matched];
     }
 
     if (this._filteredItems.length === 0) {
@@ -288,5 +301,25 @@ export const CommandPalette = {
 
   _triggerLogWidget() {
     import('../dayInspector.js').then(({ DayInspector }) => DayInspector.openToday());
+  },
+
+  async _commitQuickLog(parsed) {
+    ManualEntryService.upsert(parsed.dateStr, {
+      weight: parsed.weightKg,
+      calories: parsed.calories,
+      protein: parsed.protein,
+      carbs: parsed.carbs,
+      fat: parsed.fat,
+      tags: parsed.tags?.length ? parsed.tags : undefined,
+    });
+    try {
+      const fetched = await DataService.fetchData();
+      const raw = ManualEntryService.mergeInto(fetched);
+      const merged = DataService.mergeRawData(raw);
+      SettingsPanel.reprocessFromMerged(merged);
+    } catch (err) {
+      console.error('[CommandPalette] Quick log reprocess failed:', err);
+    }
+    Utils.showStatusMessage(parsed.summary, 'success', 2600);
   }
 };

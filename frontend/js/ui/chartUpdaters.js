@@ -394,7 +394,12 @@ export const FocusChartUpdater = {
   updateMetricMode(metricData, mode, options = {}) {
     const kind = options.isInteractive ? "continuous" : (options.kind ?? "discrete");
     const t = getChartTransition(kind);
-    const metricColor = mode === "calories" ? "var(--warning-color)" : "var(--info-color)";
+    const metricColor =
+      mode === "calories"
+        ? "var(--warning-color)"
+        : mode === "rate"
+          ? "var(--goal-color, var(--primary-color))"
+          : "var(--info-color)";
     const valid = metricData.filter(
       (d) =>
         d.value != null &&
@@ -408,8 +413,8 @@ export const FocusChartUpdater = {
       ui.chartContainer?.append("div")
         .attr("class", "chart-empty-state")
         .html(`
-          <strong>No ${mode === "calories" ? "calorie" : "TDEE"} data in this range</strong>
-          <span>${mode === "calories" ? "Log calorie intake or choose a wider date range." : "Need adaptive or imported expenditure data for TDEE view."}</span>
+          <strong>No ${mode === "calories" ? "calorie" : mode === "rate" ? "rate" : "TDEE"} data in this range</strong>
+          <span>${mode === "calories" ? "Log calorie intake or choose a wider date range." : mode === "rate" ? "Log more weigh-ins or pick a wider range to compute weekly slope." : "Need adaptive or imported expenditure data for TDEE view."}</span>
         `);
     }
     const DAY_MS = 86400000;
@@ -446,14 +451,14 @@ export const FocusChartUpdater = {
     ui.regressionLine?.attr("d", "");
 
     const xDom = scales.x.domain();
-    const targetCal = mode === "calories" ? options.targetCalories : null;
+    const targetVal = mode === "calories" ? options.targetCalories : mode === "rate" ? options.targetRate : null;
     if (
-      targetCal != null &&
-      isFinite(targetCal) &&
+      targetVal != null &&
+      isFinite(targetVal) &&
       xDom?.length === 2 &&
       xDom[0] instanceof Date &&
       xDom[1] instanceof Date &&
-      isFinite(scales.y(targetCal))
+      isFinite(scales.y(targetVal))
     ) {
       const targetLineGen = d3.line()
         .x((d) => scales.x(d.date))
@@ -466,11 +471,36 @@ export const FocusChartUpdater = {
         .style("pointer-events", "none")
         .transition(t)
         .attr("d", targetLineGen([
-          { date: xDom[0], value: targetCal },
-          { date: xDom[1], value: targetCal },
+          { date: xDom[0], value: targetVal },
+          { date: xDom[1], value: targetVal },
         ]));
     } else {
       ui.goalLine?.attr("d", "");
+    }
+
+    if (
+      mode === "rate" &&
+      xDom?.length === 2 &&
+      xDom[0] instanceof Date &&
+      xDom[1] instanceof Date &&
+      isFinite(scales.y(0))
+    ) {
+      const zeroGen = d3.line()
+        .x((d) => scales.x(d.date))
+        .y((d) => scales.y(d.value));
+      ui.trendLine1
+        ?.style("display", null)
+        .style("stroke", "var(--text-muted)")
+        .style("stroke-width", 1)
+        .style("stroke-dasharray", "2 3")
+        .style("opacity", 0.55)
+        .style("pointer-events", "none")
+        .attr("d", zeroGen([
+          { date: xDom[0], value: 0 },
+          { date: xDom[1], value: 0 },
+        ]));
+    } else {
+      ui.trendLine1?.attr("d", "");
     }
 
     ui.goalLineHit?.attr("d", "");
@@ -478,22 +508,27 @@ export const FocusChartUpdater = {
     ui.corridorBand?.attr("d", "");
     ui.corridorUpperLine?.attr("d", "");
     ui.corridorLowerLine?.attr("d", "");
-    ui.trendLine1?.attr("d", "");
     ui.trendLine2?.attr("d", "");
 
+    const overlayAccessor = (d) => (mode === "rate" ? d.rateMovingAverage : d.googleFitTDEE);
     const overlayPoints = metricData.filter(
-      (d) =>
-        d.googleFitTDEE != null &&
-        isFinite(d.googleFitTDEE) &&
-        d.date instanceof Date &&
-        !isNaN(d.date) &&
-        isFinite(scales.x(d.date)) &&
-        isFinite(scales.y(d.googleFitTDEE)),
+      (d) => {
+        const v = overlayAccessor(d);
+        return v != null &&
+          isFinite(v) &&
+          d.date instanceof Date &&
+          !isNaN(d.date) &&
+          isFinite(scales.x(d.date)) &&
+          isFinite(scales.y(v));
+      },
     );
     const overlayGen = d3.line()
       .x((d) => scales.x(d.date))
-      .y((d) => scales.y(d.googleFitTDEE))
-      .defined((d) => d.googleFitTDEE != null && isFinite(scales.y(d.googleFitTDEE)))
+      .y((d) => scales.y(overlayAccessor(d)))
+      .defined((d) => {
+        const v = overlayAccessor(d);
+        return v != null && isFinite(scales.y(v));
+      })
       .curve(d3.curveMonotoneX);
     ui.metricOverlayLine
       ?.style("display", overlayPoints.length ? null : "none")
@@ -585,8 +620,12 @@ export const FocusChartUpdater = {
       (enter) =>
         enter
           .append("circle")
-          .attr("class", "raw-dot")
-          .attr("r", CONFIG.rawDotRadius)
+          .attr("class", (d) =>
+            d.isWaterSpike ? "raw-dot raw-dot--waterspike" : "raw-dot",
+          )
+          .attr("r", (d) =>
+            d.isWaterSpike ? CONFIG.rawDotRadius + 1.5 : CONFIG.rawDotRadius,
+          )
           .attr("cx", (d) => scales.x(d.date))
           .attr("cy", (d) => scales.y(d.value))
           .style("fill", colors.rawDot)
@@ -597,10 +636,13 @@ export const FocusChartUpdater = {
           .on("mouseout", ChartInteractions.dotMouseOut)  // Use ChartInteractions
           .on("click", ChartInteractions.dotClick)        // Use ChartInteractions
           .call((enter) =>
-            enter.transition(t).style("opacity", 0.4),
+            enter
+              .transition(t)
+              .style("opacity", (d) => (d.isWaterSpike ? 0.9 : 0.4)),
           ),
       (update) =>
         update
+          .classed("raw-dot--waterspike", (d) => Boolean(d.isWaterSpike))
           .on("mouseover", ChartInteractions.dotMouseOver)
           .on("mouseout", ChartInteractions.dotMouseOut)
           .on("click", ChartInteractions.dotClick)
@@ -614,8 +656,9 @@ export const FocusChartUpdater = {
                 const isPinned = pinnedTooltipData?.id === d.date?.getTime();
                 const isHovered =
                   activeHoverData?.date?.getTime() === d.date?.getTime();
-                return isHovered || isPinned
-                  ? CONFIG.dotHoverRadius
+                if (isHovered || isPinned) return CONFIG.dotHoverRadius;
+                return d.isWaterSpike
+                  ? CONFIG.rawDotRadius + 1.5
                   : CONFIG.rawDotRadius;
               })
               .style("opacity", (d) => {
@@ -623,7 +666,8 @@ export const FocusChartUpdater = {
                 const isPinned = pinnedTooltipData?.id === d.date?.getTime();
                 const isHovered =
                   activeHoverData?.date?.getTime() === d.date?.getTime();
-                return isHovered || isPinned ? 1 : 0.4; // Make hovered/pinned fully opaque
+                if (isHovered || isPinned) return 1;
+                return d.isWaterSpike ? 0.9 : 0.4;
               }),
           ),
       (exit) =>

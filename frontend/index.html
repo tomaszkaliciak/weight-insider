@@ -132,6 +132,7 @@
                         <button type="button" class="chart-mode-btn active" data-chart-mode="weight" aria-pressed="true">Weight</button>
                         <button type="button" class="chart-mode-btn" data-chart-mode="calories" aria-pressed="false">Calories</button>
                         <button type="button" class="chart-mode-btn" data-chart-mode="tdee" aria-pressed="false">TDEE</button>
+                        <button type="button" class="chart-mode-btn" data-chart-mode="rate" aria-pressed="false">Rate</button>
                     </div>
                     <div class="chart-controls">
                         <button id="chart-log-today" class="btn-secondary chart-log-today" type="button" hidden>Log today</button>
@@ -174,12 +175,12 @@
                             <div id="manual-trendlines-container" class="trendlines-form">
                                 <div class="form-row">
                                     <label>Start<input type="date" id="trendStartDate" class="date-input-dmy"></label>
-                                    <label>Initial<input type="number" id="trendInitialWeight" step="0.1" placeholder="kg"></label>
+                                    <label>Initial<input type="number" id="trendInitialWeight" step="any" placeholder="kg"></label>
                                 </div>
                                 <div class="form-row">
-                                    <label>Rate 1<input type="number" id="trendWeeklyIncrease" step="0.05"
+                                    <label>Rate 1<input type="number" id="trendWeeklyIncrease" step="any"
                                             placeholder="kg/wk"></label>
-                                    <label>Rate 2<input type="number" id="trendWeeklyIncrease_2" step="0.05"
+                                    <label>Rate 2<input type="number" id="trendWeeklyIncrease_2" step="any"
                                             placeholder="kg/wk"></label>
                                 </div>
                                 <button type="button" id="view-data-btn" class="btn-secondary">View Data Table</button>
@@ -193,6 +194,15 @@
                         <div class="skeleton-loader" style="min-height: 300px;"></div>
                     </div>
                     <div id="context-chart-container"></div>
+                    <div id="chart-whatif-bar" class="chart-whatif-bar">
+                        <span class="chart-whatif-label">What-If</span>
+                        <label class="chart-whatif-slider-wrap">
+                            <input type="range" id="wi-cal-slider" min="-800" max="800" step="50" value="0" aria-label="What-If daily calorie delta" />
+                            <strong id="wi-cal-val">0 kcal/d</strong>
+                        </label>
+                        <span id="wi-preview-text" class="chart-whatif-preview">Slide to project 90d curve on chart</span>
+                        <button type="button" id="wi-clear-btn" class="btn-secondary chart-whatif-reset" hidden>Reset</button>
+                    </div>
                     <p id="chart-filmstrip-caption" class="chart-filmstrip-caption" hidden></p>
                     <div class="chart-help-row">
                         <div class="chart-help-text">Click a day to inspect it. Drag the mini-chart or scroll to zoom. Arrow keys walk days.</div>
@@ -227,10 +237,10 @@
                 <details id="goal-quick-edit" class="goal-quick-edit">
                     <summary>Quick Edit Target &amp; Pace</summary>
                     <form id="goal-setting-form" class="goal-form-inline">
-                        <label><span>Target</span><input type="number" id="goalWeight" step="0.1" min="30" max="300" placeholder="kg"></label>
+                        <label><span>Target</span><input type="number" id="goalWeight" step="any" min="30" max="300" placeholder="kg"></label>
                         <label><span>By</span><input type="date" id="goalDate" class="date-input-dmy"></label>
-                        <label><span>Rate</span><input type="number" id="goalTargetRate" step="0.05" placeholder="kg/wk"></label>
-                        <label><span>Delta</span><input type="number" id="goalDeficitInput" step="25" placeholder="kcal/d"></label>
+                        <label><span>Rate</span><input type="number" id="goalTargetRate" step="any" placeholder="kg/wk"></label>
+                        <label><span>Delta</span><input type="number" id="goalDeficitInput" step="any" placeholder="kcal/d"></label>
                         <button type="submit" class="btn-primary">Set Goal</button>
                     </form>
                 </details>
@@ -241,54 +251,10 @@
                 <div id="weekly-review-content"></div>
             </div>
 
-            <div id="rate-change-card" data-tab="overview" class="bento-widget span-3x1">
-                <div class="widget-header">Rate of Change</div>
-                <div id="rate-of-change-container" style="width:100%; height:100%;">
-                    <div class="skeleton-loader"></div>
-                </div>
-            </div>
-
-            <!-- NUTRITION & ENERGY TAB -->
-            <div id="energy-balance-card" data-tab="nutrition" class="bento-widget span-2x1">
-                <div class="widget-header">Energy Balance History</div>
-                <div id="energy-balance-content" style="width:100%; height:100%;">
-                    <div class="skeleton-loader"></div>
-                </div>
-            </div>
-
-            <div id="calorie-audit-card" data-tab="nutrition" class="bento-widget span-1x1">
-                <div class="widget-header">Calorie Audit</div>
-                <div id="calorie-audit-content">
-                    <div class="skeleton-loader"></div>
-                </div>
-            </div>
-
-            <div id="tdee-reconcile-card" data-tab="nutrition" class="bento-widget span-2x1">
-                <div class="widget-header">TDEE vs Intake</div>
-                <div id="tdee-reconciliation-container" style="width:100%; height:100%;">
-                    <div class="skeleton-loader"></div>
-                </div>
-            </div>
-
-            <div id="tdee-accuracy-card" data-tab="nutrition" class="bento-widget span-1x1">
-                <div class="widget-header">TDEE Accuracy</div>
-                <div id="tdee-accuracy-content">
-                    <div id="tdee-accuracy-container">
-                        <div class="skeleton-loader"></div>
-                    </div>
-                </div>
-            </div>
-
-            <div id="macro-summary-card" data-tab="nutrition" class="bento-widget span-2x1">
-                <div class="widget-header">Macro Breakdown</div>
-                <div id="macro-summary-content">
-                    <div class="skeleton-loader"></div>
-                </div>
-            </div>
-
-            <div id="protein-adequacy-card" data-tab="nutrition" class="bento-widget span-1x1">
-                <div class="widget-header">Protein Adequacy</div>
-                <div id="protein-adequacy-content">
+            <!-- NUTRITION TAB -->
+            <div id="recent-log-card" data-tab="nutrition" class="bento-widget span-3x1">
+                <div class="widget-header">Recent 14-Day Ledger</div>
+                <div id="recent-log-content">
                     <div class="skeleton-loader"></div>
                 </div>
             </div>
@@ -302,31 +268,17 @@
                 </div>
             </div>
 
-            <div id="weekend-analysis-card" data-tab="nutrition" class="bento-widget span-1x1">
-                <div class="widget-header">Weekend Patterns</div>
-                <div id="weekend-analysis-content">
+            <div id="nutrition-audit-card" data-tab="nutrition" class="bento-widget span-1x1">
+                <div class="widget-header">Nutrition &amp; Energy Audit</div>
+                <div id="nutrition-audit-content">
                     <div class="skeleton-loader"></div>
                 </div>
             </div>
 
-            <!-- ANALYTICS TAB -->
+            <!-- LAB TAB -->
             <div id="metabolic-adaptation-card" data-tab="analytics" class="bento-widget span-2x1">
                 <div class="widget-header">Metabolic Adaptation</div>
                 <div id="metabolic-adaptation-content">
-                    <div class="skeleton-loader"></div>
-                </div>
-            </div>
-
-            <div id="periodization-card" data-tab="analytics" class="bento-widget span-1x1">
-                <div class="widget-header">Periodization</div>
-                <div id="periodization-list">
-                    <div class="skeleton-loader"></div>
-                </div>
-            </div>
-
-            <div id="period-comparison-card" data-tab="analytics" class="bento-widget span-2x1">
-                <div class="widget-header">Period Comparison</div>
-                <div id="period-comparison-content">
                     <div class="skeleton-loader"></div>
                 </div>
             </div>
@@ -338,32 +290,9 @@
                 </div>
             </div>
 
-            <div id="correlation-matrix-card" data-tab="analytics" class="bento-widget span-2x1">
-                <div class="widget-header">Correlations</div>
-                <div id="correlation-matrix-content">
-                    <div id="correlation-matrix-container">
-                        <div class="skeleton-loader"></div>
-                    </div>
-                </div>
-            </div>
-
-            <div id="scatter-card" data-tab="analytics" class="bento-widget span-1x1">
-                <div class="widget-header">Scatter Plot</div>
-                <div id="correlation-scatter-container" style="width:100%; height:100%;">
-                    <div class="skeleton-loader"></div>
-                </div>
-            </div>
-
-            <div id="monthly-report-card" data-tab="analytics" class="bento-widget span-2x1">
-                <div class="widget-header">Monthly Reports</div>
-                <div id="monthly-report-content">
-                    <div class="skeleton-loader"></div>
-                </div>
-            </div>
-
-            <div id="refeed-recommender-card" data-tab="analytics" class="bento-widget span-1x1">
-                <div class="widget-header">Refeed &amp; Diet-Break Coach</div>
-                <div id="refeed-recommender-content">
+            <div id="periodization-card" data-tab="analytics" class="bento-widget span-3x1">
+                <div class="widget-header">Detected Phases</div>
+                <div id="periodization-list">
                     <div class="skeleton-loader"></div>
                 </div>
             </div>
@@ -417,7 +346,6 @@
                 <button class="settings-tab active" data-tab="display" role="tab" aria-selected="true">Display</button>
                 <button class="settings-tab" data-tab="analysis" role="tab" aria-selected="false">Analysis</button>
                 <button class="settings-tab" data-tab="motion" role="tab" aria-selected="false">Motion</button>
-                <button class="settings-tab" data-tab="widgets" role="tab" aria-selected="false">Widgets</button>
                 <button class="settings-tab" data-tab="data" role="tab" aria-selected="false">Data</button>
             </nav>
 
@@ -448,12 +376,7 @@
                             <option value="sun">Sunday</option>
                         </select>
                     </label>
-                    <p class="settings-hint">Used by weekly summaries and future calendar-style views.</p>
-                </div>
-                <div class="settings-group">
-                    <span class="settings-label">Dashboard view preset</span>
-                    <div id="dashboard-preset-container" class="preset-container preset-container-settings"></div>
-                    <p class="settings-hint">Switch chart mode and visible widget sets across tabs.</p>
+                    <p class="settings-hint">Used by weekly summaries and calendar views.</p>
                 </div>
             </div>
 
@@ -502,14 +425,6 @@
                     </label>
                     <p class="settings-hint">0.5x is slower; 2x is snappier.</p>
                 </div>
-            </div>
-
-            <div class="settings-panel" data-panel="widgets" hidden>
-                <div class="settings-group">
-                    <p class="settings-hint">Hidden widgets leave the dashboard entirely. Collapse still just folds a card. Hidden always wins over view presets.</p>
-                    <button type="button" id="settings-show-all-widgets" class="btn-secondary settings-btn-full">Show all widgets</button>
-                </div>
-                <div id="settings-widget-list" class="settings-widget-list"></div>
             </div>
 
             <div class="settings-panel" data-panel="data" hidden>
