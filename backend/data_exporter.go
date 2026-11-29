@@ -91,6 +91,7 @@ type PlanDataDay struct {
 type TotalCaloriesBurnedRecord struct {
 	RowID                  int64
 	AppInfoID              sql.NullInt64
+	PackageName            sql.NullString
 	Energy                 sql.NullFloat64
 	LocalDateTimeStartTime sql.NullInt64
 	LocalDateTimeEndTime   sql.NullInt64
@@ -307,8 +308,12 @@ func fetchintakeData(client *http.Client, userID, token string, dateToCheck time
 	return &planData, nil
 }
 
+const googleFitPackageName = "com.google.android.apps.fitness"
+
 func fetchTotalCaloriesBurnedRecords(db *sql.DB) ([]TotalCaloriesBurnedRecord, error) {
-	query := "SELECT row_id, energy, app_info_id, local_date_time_start_time, local_date_time_end_time FROM total_calories_burned_record_table"
+	query := `SELECT t.row_id, t.energy, t.app_info_id, a.package_name, t.local_date_time_start_time, t.local_date_time_end_time
+	          FROM total_calories_burned_record_table t
+	          LEFT JOIN application_info_table a ON t.app_info_id = a.row_id`
 
 	rows, err := db.Query(query)
 	if err != nil {
@@ -319,7 +324,7 @@ func fetchTotalCaloriesBurnedRecords(db *sql.DB) ([]TotalCaloriesBurnedRecord, e
 	var records []TotalCaloriesBurnedRecord
 	for rows.Next() {
 		var r TotalCaloriesBurnedRecord
-		if err := rows.Scan(&r.RowID, &r.Energy, &r.AppInfoID, &r.LocalDateTimeStartTime, &r.LocalDateTimeEndTime); err != nil {
+		if err := rows.Scan(&r.RowID, &r.Energy, &r.AppInfoID, &r.PackageName, &r.LocalDateTimeStartTime, &r.LocalDateTimeEndTime); err != nil {
 			return nil, err
 		}
 		records = append(records, r)
@@ -330,17 +335,31 @@ func fetchTotalCaloriesBurnedRecords(db *sql.DB) ([]TotalCaloriesBurnedRecord, e
 func getCaloriesBurnedRecords(records []TotalCaloriesBurnedRecord) map[string]float64 {
 	fmt.Println("\n--- Total Calories Burned Records ---")
 	data := make(map[string]float64)
+	countsByPackage := make(map[string]int)
 
 	for _, r := range records {
-		energy := r.Energy.Float64 / 1000
-		unixTimestamp := time.Unix(r.LocalDateTimeStartTime.Int64/1000, 0)
-
-		date := unixTimestamp.Format("2006-01-02")
-
-		// we trust appinfoid 1 (com.google.android.apps.fitness) for now to avoid dealing with duplicates between apps
-		if r.AppInfoID.Int64 == 1 {
-			data[date] += energy
+		pkg := r.PackageName.String
+		if pkg == "" {
+			pkg = fmt.Sprintf("app_info_id:%d", r.AppInfoID.Int64)
 		}
+		countsByPackage[pkg]++
+
+		if !r.Energy.Valid || !r.LocalDateTimeStartTime.Valid {
+			continue
+		}
+
+		// Health Connect stores local_date_time_start_time as start_time + 1000*start_zone_offset,
+		// so converting with .UTC() yields the wall-clock local date without applying the host TZ twice.
+		date := time.Unix(r.LocalDateTimeStartTime.Int64/1000, 0).UTC().Format("2006-01-02")
+
+		// Trust Google Fit (resolved by package name instead of hardcoded app_info_id) to avoid duplicates across apps.
+		if r.PackageName.String == googleFitPackageName {
+			data[date] += r.Energy.Float64 / 1000
+		}
+	}
+
+	if len(data) == 0 && len(records) > 0 {
+		log.Printf("Warning: no total_calories_burned records matched %q; records seen by package: %v", googleFitPackageName, countsByPackage)
 	}
 	return data
 }
@@ -378,7 +397,7 @@ func aggregateNutritionByDay(records []NutritionRecord) (protein, fat, carbs, fi
 		if !r.LocalDateTimeStartTime.Valid {
 			continue
 		}
-		date := time.Unix(r.LocalDateTimeStartTime.Int64/1000, 0).Format("2006-01-02")
+		date := time.Unix(r.LocalDateTimeStartTime.Int64/1000, 0).UTC().Format("2006-01-02")
 
 		if r.Protein.Valid {
 			protein[date] += r.Protein.Float64
