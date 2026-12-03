@@ -19,7 +19,7 @@ Welcome to the Weight Insider documentation. This folder contains comprehensive 
 ```bash
 cd frontend
 npm install
-npm run dev          # Vite dev server on http://localhost:5173
+npm run dev          # Vite dev server on http://localhost:8080
 ```
 
 For production:
@@ -34,9 +34,9 @@ npm run preview      # preview the build locally
 ## Features Overview
 
 ### Dashboard & Navigation
-- Bento-grid layout with collapsible widgets (state persisted in localStorage)
+- Workspace tabs (`Overview`, `Nutrition`, `Lab`) with `Today Cockpit` and 4-cell range telemetry
 - Three themes: Light, Dark (slate), Gruvbox (warm charcoal) -- cycle via the toggle button
-- Mobile navigation FAB for jumping between widgets on small screens
+- Sticky mobile bottom navigation bar on small screens (`<=768px`)
 - PWA with offline support (cache-first static assets, network-first data)
 
 ### Core Charting

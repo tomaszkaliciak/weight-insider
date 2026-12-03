@@ -29,7 +29,7 @@ Welcome to **Weight Insider** -- an advanced weight-tracking and body-compositio
 ```bash
 cd frontend
 npm install
-npm run dev          # Vite dev server on http://localhost:5173
+npm run dev          # Vite dev server on http://localhost:8080
 ```
 
 For a production build:
@@ -55,7 +55,7 @@ Click the **collapse button** (top-right of any widget header) to shrink it to a
 
 ### Mobile Navigation
 
-On small screens, a **floating action button** (FAB) appears in the bottom-right corner. Tap it to open a jump-to panel listing all widgets for quick navigation.
+On small screens (`<=768px`), a **sticky bottom navigation bar** provides quick switching between workspace tabs and actions.
 
 ---
 
