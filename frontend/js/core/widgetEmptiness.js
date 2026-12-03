@@ -31,7 +31,7 @@ export function emptyWidgetIds(state = {}) {
   hide("calorie-heatmap-card", n < 7);
   hide("nutrition-audit-card", nf < 7 || calorieDays < 7);
   hide("periodization-card", !phases.length);
-  hide("metabolic-adaptation-card", n < 28);
+  hide("metabolic-adaptation-card", n < 14);
 
   return empty;
 }

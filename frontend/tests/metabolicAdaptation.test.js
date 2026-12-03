@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { MetabolicAdaptationRenderer } from '../js/ui/renderers/metabolicAdaptationRenderer.js';
+import { emptyWidgetIds } from '../js/core/widgetEmptiness.js';
 
 describe('MetabolicAdaptationRenderer', () => {
   const generateData = (count, options = {}) => {
@@ -68,5 +69,89 @@ describe('MetabolicAdaptationRenderer', () => {
     expect(result.weightLost).toBeGreaterThan(2.0);
     expect(result.expectedDrop).toBeGreaterThan(0); // ~25 kcal/kg
     expect(result.tdeeSeries.length).toBeGreaterThan(20);
+  });
+
+  it('uses actual calendar days for weight regression when there are date gaps and missing weights', () => {
+    // True weight loss is 0.1 kg per calendar day (-770 kcal/day deficit) at 2000 kcal intake -> true TDEE = 2770 kcal.
+    // Skip every 3rd calendar day and drop weight on some logged days to ensure index-based regression would fail.
+    const data = [];
+    const baseDate = new Date('2026-06-01T00:00:00');
+    for (let day = 0; day < 42; day++) {
+      if (day % 3 === 2) continue; // calendar gap
+      const d = new Date(baseDate);
+      d.setDate(d.getDate() + day);
+      const hasWeight = day % 2 === 0;
+      const w = hasWeight ? Math.round((80.0 - day * 0.1) * 100) / 100 : null;
+      data.push({
+        date: d,
+        dateString: d.toISOString().slice(0, 10),
+        value: w,
+        sma: w,
+        calorieIntake: 2000,
+      });
+    }
+
+    const result = MetabolicAdaptationRenderer._calculateAdaptation(data);
+    expect(result).not.toBeNull();
+    expect(result.baselineTDEE).toBeGreaterThan(2700);
+    expect(result.baselineTDEE).toBeLessThan(2840);
+    expect(result.currentTDEE).toBeGreaterThan(2700);
+    expect(result.currentTDEE).toBeLessThan(2840);
+  });
+
+  it('ignores zero and NaN calorie logs instead of treating them as 0 kcal intake', () => {
+    const data = generateData(30, { startWeight: 75.0, weightDeltaPerDay: 0, avgIntake: 2500 });
+    // Corrupt 4 days with 0 and NaN calories (still > 40% valid per window)
+    data[5].calorieIntake = 0;
+    data[12].calorieIntake = Number.NaN;
+    data[20].calorieIntake = 0;
+    data[25].calorieIntake = null;
+
+    const result = MetabolicAdaptationRenderer._calculateAdaptation(data);
+    expect(result).not.toBeNull();
+    expect(result.baselineTDEE).toBeGreaterThan(2400);
+    expect(result.currentTDEE).toBeGreaterThan(2400);
+  });
+
+  it('keeps baseline and current spans non-overlapping on short 20-day datasets', () => {
+    // 20 days -> windowSize=7, tdeeSeries.length=14 -> span=7 (no overlap)
+    // Even at minimum 14 days -> windowSize=7, tdeeSeries.length=8 -> span=4 (no overlap)
+    const data = [];
+    const baseDate = new Date('2026-08-01T00:00:00');
+    for (let i = 0; i < 14; i++) {
+      const d = new Date(baseDate);
+      d.setDate(d.getDate() + i);
+      data.push({
+        date: d,
+        dateString: d.toISOString().slice(0, 10),
+        value: 75.0,
+        sma: 75.0,
+        calorieIntake: i < 7 ? 2600 : 2100,
+      });
+    }
+
+    const result = MetabolicAdaptationRenderer._calculateAdaptation(data);
+    expect(result).not.toBeNull();
+    expect(result.tdeeSeries.length).toBe(8);
+    expect(result.actualDrop).toBeGreaterThan(200);
+  });
+
+  it('skips windows whose valid weight measurements span too few calendar days', () => {
+    const data = generateData(20, { startWeight: 75.0, weightDeltaPerDay: 0, avgIntake: 2400 });
+    // Clear weights in the middle so some windows only have weights at consecutive 2 days
+    for (let i = 2; i < 18; i++) {
+      data[i].value = null;
+      data[i].sma = null;
+    }
+
+    const result = MetabolicAdaptationRenderer._calculateAdaptation(data);
+    expect(result).toBeNull();
+  });
+
+  it('aligns widgetEmptiness threshold with 14-day minimum requirement', () => {
+    const days13 = generateData(13);
+    const days14 = generateData(14);
+    expect(emptyWidgetIds({ processedData: days13, filteredData: days13 })).toContain('metabolic-adaptation-card');
+    expect(emptyWidgetIds({ processedData: days14, filteredData: days14 })).not.toContain('metabolic-adaptation-card');
   });
 });

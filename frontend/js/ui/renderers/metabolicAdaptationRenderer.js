@@ -5,13 +5,30 @@
 import { StateManager } from '../../core/stateManager.js';
 import { StrategyService } from '../../core/strategyService.js';
 import { VisibilityManager } from '../visibilityManager.js';
+import { CONFIG } from '../../config.js';
 import * as d3 from 'd3';
 import * as ss from 'simple-statistics';
+
+function parsePointDate(d) {
+    if (d?.date instanceof Date && !isNaN(d.date.getTime())) {
+        return d.date;
+    }
+    const raw = d?.dateString || d?.date;
+    if (!raw) return null;
+    if (typeof raw === 'string' && /^\d{4}-\d{1,2}-\d{1,2}$/.test(raw)) {
+        const [y, m, day] = raw.split('-').map(Number);
+        const localDate = new Date(y, m - 1, day);
+        return isNaN(localDate.getTime()) ? null : localDate;
+    }
+    const parsed = new Date(raw);
+    return isNaN(parsed.getTime()) ? null : parsed;
+}
 
 export const MetabolicAdaptationRenderer = {
     _container: null,
     _isVisible: false,
     _resizeObserver: null,
+    _lastWidth: null,
 
     init() {
         this._container = document.getElementById('metabolic-adaptation-content');
@@ -30,11 +47,18 @@ export const MetabolicAdaptationRenderer = {
         const renderIfVisible = () => { if (this._isVisible) this._render(); };
         StateManager.subscribeToSpecificEvent('state:displayStatsUpdated', renderIfVisible);
         StateManager.subscribeToSpecificEvent('state:filteredDataChanged', renderIfVisible);
+        StateManager.subscribeToSpecificEvent('state:initializationComplete', renderIfVisible);
 
-        // Responsive resize
+        // Responsive resize: only re-render when horizontal width changes to avoid height-change loops
         if (typeof ResizeObserver !== 'undefined' && this._container.parentElement) {
-            this._resizeObserver = new ResizeObserver(() => {
-                if (this._isVisible) this._render();
+            this._resizeObserver = new ResizeObserver((entries) => {
+                const entry = entries[0];
+                const newWidth = entry?.contentRect?.width ?? this._container?.parentElement?.clientWidth ?? 0;
+                if (this._lastWidth != null && Math.abs(newWidth - this._lastWidth) <= 1) {
+                    return;
+                }
+                this._lastWidth = newWidth;
+                if (this._isVisible && newWidth > 0) this._render();
             });
             this._resizeObserver.observe(this._container.parentElement);
         }
@@ -47,7 +71,8 @@ export const MetabolicAdaptationRenderer = {
 
     /**
      * Calculates metabolic adaptation by comparing baseline vs current rolling TDEE.
-     * Uses 'value' or 'sma' for weight, and 'calorieIntake' for nutrition.
+     * Uses 'sma' or 'value' for weight (in kg), 'calorieIntake' for nutrition,
+     * and elapsed calendar days for linear regression slopes.
      * @param {Array} data
      * @returns {object|null}
      */
@@ -56,43 +81,68 @@ export const MetabolicAdaptationRenderer = {
             return null;
         }
 
-        const windowSize = Math.min(14, Math.max(7, Math.floor(data.length / 3)));
+        const datedData = data
+            .map(d => ({ point: d, parsedDate: parsePointDate(d) }))
+            .filter(item => item.parsedDate !== null);
+
+        if (datedData.length < 14) {
+            return null;
+        }
+
+        datedData.sort((a, b) => a.parsedDate.getTime() - b.parsedDate.getTime());
+
+        const kcalsPerKg = CONFIG.KCALS_PER_KG || 7700;
+        const windowSize = datedData.length >= 28
+            ? 14
+            : Math.min(14, Math.max(7, Math.floor(datedData.length / 3)));
+        const minWeightSpanDays = Math.max(3, windowSize * 0.4);
         const tdeeSeries = [];
 
-        for (let i = windowSize; i <= data.length; i++) {
-            const windowData = data.slice(i - windowSize, i);
+        for (let i = windowSize; i <= datedData.length; i++) {
+            const windowSlice = datedData.slice(i - windowSize, i);
 
-            const validIntakes = windowData
-                .filter(d => d.calorieIntake != null && !isNaN(d.calorieIntake))
-                .map(d => d.calorieIntake);
+            const validIntakes = windowSlice
+                .filter(({ point }) => point.calorieIntake != null && Number.isFinite(point.calorieIntake) && point.calorieIntake > 0)
+                .map(({ point }) => point.calorieIntake);
 
             if (validIntakes.length < windowSize * 0.4) continue;
 
             const avgIntake = d3.mean(validIntakes);
 
-            const regressionPoints = windowData
-                .filter(d => (d.sma != null || d.value != null))
-                .map((d, idx) => [idx, d.sma ?? d.value]);
+            const weightEntries = windowSlice
+                .map(({ point, parsedDate }) => ({
+                    ms: parsedDate.getTime(),
+                    weight: point.sma ?? point.value,
+                }))
+                .filter(p => p.weight != null && Number.isFinite(p.weight));
 
-            if (regressionPoints.length < 2) continue;
+            if (weightEntries.length < 2) continue;
+
+            const firstMs = weightEntries[0].ms;
+            const lastMs = weightEntries[weightEntries.length - 1].ms;
+            const spanDays = (lastMs - firstMs) / 86400000;
+            if (spanDays < minWeightSpanDays) continue;
+
+            const regressionPoints = weightEntries.map(p => [
+                (p.ms - firstMs) / 86400000,
+                p.weight,
+            ]);
 
             const line = ss.linearRegression(regressionPoints);
+            if (!line || !Number.isFinite(line.m)) continue;
+
             const rateKgPerDay = line.m;
 
-            // Raw TDEE = Intake - (Rate * 7700 kcal/kg)
-            const rawTdee = avgIntake - (rateKgPerDay * 7700);
+            // Raw TDEE = Intake - (Rate * KCALS_PER_KG)
+            const rawTdee = avgIntake - (rateKgPerDay * kcalsPerKg);
             const tdee = Math.min(5000, Math.max(1200, rawTdee));
 
-            const currentPoint = data[i - 1];
-            const currentWeight = currentPoint.sma ?? currentPoint.value;
-            if (currentWeight == null) continue;
-
-            const pointDate = currentPoint.date instanceof Date
-                ? currentPoint.date
-                : new Date(currentPoint.dateString || currentPoint.date);
+            const currentItem = datedData[i - 1];
+            const currentWeight = currentItem.point.sma ?? currentItem.point.value;
+            if (currentWeight == null || !Number.isFinite(currentWeight)) continue;
 
             tdeeSeries.push({
-                date: pointDate,
+                date: currentItem.parsedDate,
                 tdee: Math.round(tdee),
                 weight: currentWeight
             });
@@ -102,11 +152,11 @@ export const MetabolicAdaptationRenderer = {
             return null;
         }
 
-        const baselineSpan = Math.min(14, Math.max(5, Math.floor(tdeeSeries.length * 0.35)));
-        const currentSpan = Math.min(14, Math.max(5, Math.floor(tdeeSeries.length * 0.35)));
+        // Keep baseline and current spans non-overlapping even for short series (length >= 7)
+        const span = Math.min(14, Math.max(3, Math.floor(tdeeSeries.length / 2)));
 
-        const baselineTDEE = Math.round(d3.mean(tdeeSeries.slice(0, baselineSpan), d => d.tdee));
-        const currentTDEE = Math.round(d3.mean(tdeeSeries.slice(-currentSpan), d => d.tdee));
+        const baselineTDEE = Math.round(d3.mean(tdeeSeries.slice(0, span), d => d.tdee));
+        const currentTDEE = Math.round(d3.mean(tdeeSeries.slice(-span), d => d.tdee));
 
         const initialWeight = tdeeSeries[0].weight;
         const currentWeight = tdeeSeries[tdeeSeries.length - 1].weight;
@@ -135,10 +185,17 @@ export const MetabolicAdaptationRenderer = {
         const strategy = StrategyService.getStrategy();
         const phase = strategy?.phase || 'maintenance';
 
-        // Prefer filteredData, fall back to processedData if range is too narrow
+        const hasEnoughLogs = (arr) =>
+            Array.isArray(arr) &&
+            arr.length >= 14 &&
+            arr.filter(d => d.calorieIntake != null && Number.isFinite(d.calorieIntake) && d.calorieIntake > 0 && (d.value != null || d.sma != null)).length >= 10;
+
+        // Prefer filteredData when valid, fall back to processedData if range is too narrow or sparse
         let data = state.filteredData;
-        if (!data || data.length < 14) {
+        let metrics = hasEnoughLogs(data) ? this._calculateAdaptation(data) : null;
+        if (!metrics && state.processedData && state.processedData !== data) {
             data = state.processedData;
+            metrics = hasEnoughLogs(data) ? this._calculateAdaptation(data) : null;
         }
 
         if (!data || data.length < 14) {
@@ -151,7 +208,7 @@ export const MetabolicAdaptationRenderer = {
             return;
         }
 
-        const validData = data.filter(d => d.calorieIntake != null && (d.value != null || d.sma != null));
+        const validData = data.filter(d => d.calorieIntake != null && Number.isFinite(d.calorieIntake) && d.calorieIntake > 0 && (d.value != null || d.sma != null));
         if (validData.length < 10) {
             this._container.innerHTML = `
                 <div class="empty-state-message">
@@ -162,7 +219,6 @@ export const MetabolicAdaptationRenderer = {
             return;
         }
 
-        const metrics = this._calculateAdaptation(data);
         if (!metrics) {
             this._container.innerHTML = `
                 <div class="empty-state-message">
@@ -175,6 +231,7 @@ export const MetabolicAdaptationRenderer = {
 
         const { baselineTDEE, currentTDEE, adaptiveDrop, adaptationPct, tdeeSeries } = metrics;
         const diffFromBaseline = currentTDEE - baselineTDEE;
+        const adaptiveSurge = -adaptiveDrop;
 
         // Status and insights determined by phase and adaptation
         let statusColor;
@@ -220,11 +277,11 @@ export const MetabolicAdaptationRenderer = {
                 statusDetail = `Minimal metabolic slowdown detected (adaptive drop: <strong>${Math.max(0, adaptiveDrop)} kcal</strong>). Your current deficit is well-tolerated.`;
             }
         } else { // bulk
-            if (diffFromBaseline >= 50) {
+            if (adaptiveSurge >= 50) {
                 statusColor = 'var(--info-color, #3b82f6)';
                 statusIcon = 'SURGE';
                 statusTitle = 'Adaptive Thermogenesis Surge';
-                statusDetail = `Your body is burning surplus energy through spontaneous physical activity (NEAT surge: <strong>+${diffFromBaseline} kcal/day</strong>).`;
+                statusDetail = `Your body is burning surplus energy through spontaneous physical activity beyond tissue mass gain (NEAT surge: <strong>+${adaptiveSurge} kcal/day</strong>).`;
                 recommendationTip = `<strong>Recommendation:</strong> High energy flux detected. You may need an extra 100–150 kcal to hit target gain velocity.`;
             } else {
                 statusColor = 'var(--success-color, #10b981)';
@@ -239,7 +296,7 @@ export const MetabolicAdaptationRenderer = {
             ? `${adaptiveDrop > 0 ? '-' + adaptiveDrop : '0'} <span style="font-size:0.8rem; font-weight:500;">kcal</span>`
             : phase === 'maintenance'
                 ? `${diffFromBaseline >= 0 ? '+' : ''}${diffFromBaseline} <span style="font-size:0.8rem; font-weight:500;">kcal</span>`
-                : `+${Math.max(0, diffFromBaseline)} <span style="font-size:0.8rem; font-weight:500;">kcal</span>`;
+                : `${adaptiveSurge >= 0 ? '+' : ''}${adaptiveSurge} <span style="font-size:0.8rem; font-weight:500;">kcal</span>`;
 
         const html = `
             <div class="adaptation-status" style="border-left: 4px solid ${statusColor}">
@@ -365,7 +422,7 @@ export const MetabolicAdaptationRenderer = {
         // Baseline label
         svg.append('text')
             .attr('x', innerWidth - 2)
-            .attr('y', y(baseline) - 4)
+            .attr('y', Math.max(10, y(baseline) - 4))
             .attr('text-anchor', 'end')
             .attr('fill', 'var(--text-muted, #94a3b8)')
             .attr('font-size', '10px')
