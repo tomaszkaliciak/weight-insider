@@ -154,4 +154,70 @@ describe('MetabolicAdaptationRenderer', () => {
     expect(emptyWidgetIds({ processedData: days13, filteredData: days13 })).toContain('metabolic-adaptation-card');
     expect(emptyWidgetIds({ processedData: days14, filteredData: days14 })).not.toContain('metabolic-adaptation-card');
   });
+
+  it('computes expectedTdee trajectory, confidence, wearableDelta, and additive component identity', () => {
+    const data = generateData(50, { startWeight: 78.0, weightDeltaPerDay: -0.05, avgIntake: 2200 });
+    data.forEach((d, idx) => {
+      d.googleFitTDEE = idx < 28 ? 2600 : 2450;
+    });
+
+    const result = MetabolicAdaptationRenderer._calculateAdaptation(data);
+    expect(result).not.toBeNull();
+    expect(result.confidence).toBe('High');
+    expect(result.calorieCoverage).toBe(100);
+    expect(result.wearableDelta).toBe(-150);
+    expect(result.tdeeSeries[0].expectedTdee).toBe(result.baselineTDEE);
+    expect(result.tdeeSeries[result.tdeeSeries.length - 1].expectedTdee).toBe(
+      Math.round(result.baselineTDEE - result.weightLost * 25),
+    );
+    // Component identity: (-expectedDrop) + (-adaptiveDrop) === currentTDEE - baselineTDEE
+    expect(-result.expectedDrop + -result.adaptiveDrop).toBe(result.currentTDEE - result.baselineTDEE);
+  });
+
+  it('ignores unsmoothed raw outlier/water-spike weights when sma is absent', () => {
+    const data = generateData(30, { startWeight: 75.0, weightDeltaPerDay: 0, avgIntake: 2500 });
+    data.forEach((d) => { d.sma = null; });
+    data[18].value = 78.5;
+    data[18].isWaterSpike = true;
+    data[25].value = 79.0;
+    data[25].isOutlier = true;
+
+    const result = MetabolicAdaptationRenderer._calculateAdaptation(data);
+    expect(result).not.toBeNull();
+    expect(result.currentTDEE).toBeGreaterThan(2400);
+    expect(result.currentTDEE).toBeLessThan(2600);
+  });
+
+  it('resolves data across 90d, phase, all, and chart modes with graceful fallback', () => {
+    const processed = generateData(140, { startWeight: 80.0, weightDeltaPerDay: -0.04, avgIntake: 2300 });
+    const filtered = processed.slice(-30);
+    const phases = [
+      {
+        type: 'cut',
+        startDate: processed[95].date,
+        endDate: processed[139].date,
+      },
+    ];
+    const state = { processedData: processed, filteredData: filtered, periodizationPhases: phases };
+
+    const res90 = MetabolicAdaptationRenderer._resolveDataForMode(state, '90d');
+    expect(res90.effectiveMode).toBe('90d');
+    expect(res90.data.length).toBe(91);
+
+    const resPhase = MetabolicAdaptationRenderer._resolveDataForMode(state, 'phase');
+    expect(resPhase.effectiveMode).toBe('phase');
+    expect(resPhase.data.length).toBe(45);
+
+    const resChart = MetabolicAdaptationRenderer._resolveDataForMode(state, 'chart');
+    expect(resChart.effectiveMode).toBe('chart');
+    expect(resChart.data.length).toBe(30);
+
+    const resAll = MetabolicAdaptationRenderer._resolveDataForMode(state, 'all');
+    expect(resAll.effectiveMode).toBe('all');
+    expect(resAll.data.length).toBe(140);
+
+    // Narrow chart selection (< 14 days) falls back cleanly to all
+    const narrowState = { ...state, filteredData: processed.slice(-7) };
+    expect(MetabolicAdaptationRenderer._resolveDataForMode(narrowState, 'chart').effectiveMode).toBe('all');
+  });
 });

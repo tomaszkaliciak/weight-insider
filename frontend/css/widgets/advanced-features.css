@@ -1,86 +1,292 @@
-/* --- Metabolic Adaptation Styles --- */
-.adaptation-status {
-    padding: 12px;
-    background: var(--bg-secondary);
-    border-radius: var(--border-radius-sm);
-    margin-bottom: 16px;
+/* --- Metabolic Adaptation Styles (Precision Hairline) --- */
+#metabolic-adaptation-content {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-variant-numeric: tabular-nums;
 }
 
-.status-header {
+.adaptation-toolbar {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 8px;
-    margin-bottom: 6px;
+    flex-wrap: wrap;
 }
 
-.status-title {
+.adaptation-meta {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+}
+
+.adaptation-confidence {
     font-weight: 600;
-    font-size: 1rem;
+}
+
+.adaptation-confidence--high {
+    color: var(--success-color, #10b981);
+}
+
+.adaptation-confidence--moderate {
+    color: var(--text-secondary);
+}
+
+.adaptation-confidence--low {
+    color: var(--warning-color, #f59e0b);
+}
+
+.adaptation-range-tabs {
+    display: inline-flex;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: var(--bg-secondary);
+    padding: 2px;
+    gap: 2px;
+}
+
+.adaptation-range-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.adaptation-range-btn:hover:not(:disabled) {
     color: var(--text-primary);
 }
 
-.status-detail {
-    font-size: 0.9rem;
+.adaptation-range-btn.active {
+    background: var(--panel-bg);
+    color: var(--text-primary);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.adaptation-range-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.adaptation-status {
+    padding: 10px 12px;
+    border: 1px solid var(--border-color);
+    background: var(--panel-bg);
+    border-radius: 6px;
+}
+
+.adaptation-status-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+.adaptation-status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.adaptation-status-title {
+    font-weight: 600;
+    font-size: 0.88rem;
+    color: var(--text-primary);
+}
+
+.adaptation-phase-tag {
+    margin-left: auto;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+}
+
+.adaptation-status-detail {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    line-height: 1.45;
+}
+
+.adaptation-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.adaptation-metric {
+    background: var(--panel-bg);
+    padding: 9px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+}
+
+.adaptation-metric .label {
+    font-size: 0.68rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+}
+
+.adaptation-metric .value {
+    font-weight: 700;
+    font-size: 1.05rem;
+    color: var(--text-primary);
+    line-height: 1.2;
+}
+
+.adaptation-unit {
+    font-size: 0.74rem;
+    font-weight: 500;
+    color: var(--text-muted);
+}
+
+.adaptation-metric .value-group {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.adaptation-metric .value-group .diff {
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+
+.adaptation-metric .value-group .diff.negative {
+    color: var(--danger-color);
+}
+
+.adaptation-metric .value-group .diff.positive {
+    color: var(--success-color);
+}
+
+.adaptation-breakdown {
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 8px 12px;
+    background: var(--panel-bg);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.adaptation-chart-wrap {
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 8px 10px 4px;
+    background: var(--panel-bg);
+}
+
+.adaptation-chart-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 2px;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+}
+
+.adaptation-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.adaptation-legend-line {
+    display: inline-block;
+    width: 14px;
+    height: 0;
+}
+
+.adaptation-legend-line--actual {
+    border-top: 2px solid var(--primary-color, #4f46e5);
+}
+
+.adaptation-legend-line--expected {
+    border-top: 1.5px dashed var(--text-secondary, #64748b);
+}
+
+.adaptation-chart-container {
+    position: relative;
+    width: 100%;
+    min-height: 124px;
+}
+
+.adaptation-tooltip {
+    position: absolute;
+    top: 4px;
+    pointer-events: none;
+    background: var(--panel-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 5px;
+    padding: 5px 8px;
+    font-size: 0.7rem;
+    line-height: 1.35;
+    color: var(--text-secondary);
+    z-index: 5;
+    white-space: nowrap;
+}
+
+.adaptation-tt-date {
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 1px;
+}
+
+.adaptation-action-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-secondary);
+    font-size: 0.78rem;
     color: var(--text-secondary);
     line-height: 1.4;
 }
 
-.adaptation-metrics {
-    display: flex;
-    justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 16px;
-}
-
-.metric-box {
-    flex: 1;
-    background: var(--bg-tertiary);
-    padding: 10px;
-    border-radius: 8px;
-    text-align: center;
-    border: 1px solid var(--border-color-light);
-}
-
-.metric-box .label {
-    font-size: 0.75rem;
+.adaptation-action-meta {
     color: var(--text-muted);
-    display: block;
-    margin-bottom: 4px;
+    margin-left: 4px;
 }
 
-.metric-box .value {
-    font-weight: 700;
-    font-size: 1.1rem;
-    color: var(--text-primary);
-}
-
-.value-group {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-}
-
-.value-group .diff {
-    font-size: 0.75rem;
-    font-weight: 600;
-}
-
-.value-group .diff.negative {
-    color: var(--danger-color);
-}
-
-.value-group .diff.positive {
-    color: var(--success-color);
-}
-
-.recommendation-tip {
-    margin-top: 12px;
-    padding: 10px;
-    background: hsla(var(--hue-primary), 60%, 50%, 0.1);
-    border-radius: 6px;
-    font-size: 0.9rem;
+.adaptation-dismiss-btn {
+    border: 1px solid var(--border-color);
+    background: var(--panel-bg);
     color: var(--text-secondary);
-    border: 1px solid hsla(var(--hue-primary), 60%, 50%, 0.2);
+    border-radius: 4px;
+    padding: 3px 8px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.adaptation-dismiss-btn:hover {
+    color: var(--text-primary);
+    border-color: var(--text-muted);
+}
+
+@media (max-width: 560px) {
+    .adaptation-metrics {
+        grid-template-columns: 1fr;
+    }
 }
 
 /* --- Goal Simulator Styles --- */
